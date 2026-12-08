@@ -8,25 +8,28 @@
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
-      <!-- Revenue & Financial KPIs -->
-      <div class="stats-grid-finance">
-        <div class="stat-card revenue-card">
+      <!-- Revenue & Financial KPIs (global .stats-grid / .stat-card) -->
+      <div class="stats-grid">
+        <div class="stat-card info">
           <div class="stat-label">{{ t('finance.totalRevenue') }}</div>
           <div class="stat-value">{{ formatCurrency(revenueMetrics.totalRevenue) }}</div>
-          <div class="stat-change positive">
-            <span class="change-icon">↑</span>
-            {{ t('finance.fromOrders', { count: revenueMetrics.orderCount }) }}
+          <div class="stat-meta stat-change positive">
+            <svg class="change-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 13V3M4 7l4-4 4 4" />
+            </svg>
+            <span>{{ t('finance.fromOrders', { count: revenueMetrics.orderCount }) }}</span>
           </div>
         </div>
-        <div class="stat-card cost-card">
+        <div class="stat-card warning">
           <div class="stat-label">{{ t('finance.totalCosts') }}</div>
           <div class="stat-value">{{ formatCurrency(totalCosts) }}</div>
           <div class="stat-meta">{{ t('finance.costBreakdown') }}</div>
         </div>
-        <div class="stat-card profit-card">
+        <!-- Profit card tone follows the sign of net profit (presentation only) -->
+        <div class="stat-card" :class="netProfit >= 0 ? 'success' : 'danger'">
           <div class="stat-label">{{ t('finance.netProfit') }}</div>
           <div class="stat-value">{{ formatCurrency(netProfit) }}</div>
-          <div class="stat-meta">{{ profitMargin }}% {{ t('finance.margin') }}</div>
+          <div class="stat-meta"><span class="mono">{{ profitMargin }}%</span> {{ t('finance.margin') }}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">{{ t('finance.avgOrderValue') }}</div>
@@ -35,129 +38,173 @@
         </div>
       </div>
 
-      <!-- Monthly Revenue vs Cost Chart -->
-      <div class="card chart-card">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('finance.revenueVsCosts.title') }}</h3>
-          <div class="chart-legend">
-            <span class="legend-item"><span class="legend-dot revenue-color"></span>{{ t('finance.revenueVsCosts.revenue') }}</span>
-            <span class="legend-item"><span class="legend-dot cost-color"></span>{{ t('finance.revenueVsCosts.costs') }}</span>
-          </div>
-        </div>
-        <div class="chart-container">
-          <div class="bar-chart">
-            <div class="y-axis">
-              <span>{{ currencySymbol }}{{ maxRevenueValue }}K</span>
-              <span>{{ currencySymbol }}{{ Math.round(maxRevenueValue * 0.75) }}K</span>
-              <span>{{ currencySymbol }}{{ Math.round(maxRevenueValue * 0.5) }}K</span>
-              <span>{{ currencySymbol }}{{ Math.round(maxRevenueValue * 0.25) }}K</span>
-              <span>{{ currencySymbol }}0</span>
-            </div>
-            <div class="chart-area">
-              <div v-for="month in monthlyRevenue" :key="month.month" class="bar-group-revenue">
-                <div class="revenue-bars">
-                  <div class="revenue-bar" :style="{ height: getRevenueBarHeight(month.revenue) + '%' }" :title="`Revenue: ${currencySymbol}${month.revenue.toLocaleString()}`"></div>
-                  <div class="cost-bar" :style="{ height: getRevenueBarHeight(month.costs) + '%' }" :title="`Costs: ${currencySymbol}${month.costs.toLocaleString()}`"></div>
-                </div>
-                <span class="bar-label">{{ translateMonth(month.month) }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Monthly Cost Flow Chart -->
-      <div class="card chart-card">
-        <div class="card-header">
-          <h3 class="card-title">{{ t('finance.monthlyCostFlow.title') }}</h3>
-          <div class="chart-legend">
-            <span class="legend-item"><span class="legend-dot procurement"></span>{{ t('finance.monthlyCostFlow.procurement') }}</span>
-            <span class="legend-item"><span class="legend-dot operational"></span>{{ t('finance.monthlyCostFlow.operational') }}</span>
-            <span class="legend-item"><span class="legend-dot labor"></span>{{ t('finance.monthlyCostFlow.labor') }}</span>
-            <span class="legend-item"><span class="legend-dot overhead"></span>{{ t('finance.monthlyCostFlow.overhead') }}</span>
-          </div>
-        </div>
-        <div class="chart-container">
-          <div class="bar-chart">
-            <div class="y-axis">
-              <span>{{ currencySymbol }}25K</span>
-              <span>{{ currencySymbol }}20K</span>
-              <span>{{ currencySymbol }}15K</span>
-              <span>{{ currencySymbol }}10K</span>
-              <span>{{ currencySymbol }}5K</span>
-              <span>{{ currencySymbol }}0</span>
-            </div>
-            <div class="chart-area">
-              <div v-for="month in monthlySpending" :key="month.month" class="bar-group">
-                <div class="stacked-bar" @click="showCostDetail(month)">
-                  <div class="bar-segment procurement" :style="{ height: getBarHeight(month.procurement) + '%' }" :title="`Procurement: ${currencySymbol}${month.procurement.toLocaleString()}`"></div>
-                  <div class="bar-segment operational" :style="{ height: getBarHeight(month.operational) + '%' }" :title="`Operational: ${currencySymbol}${month.operational.toLocaleString()}`"></div>
-                  <div class="bar-segment labor" :style="{ height: getBarHeight(month.labor) + '%' }" :title="`Labor: ${currencySymbol}${month.labor.toLocaleString()}`"></div>
-                  <div class="bar-segment overhead" :style="{ height: getBarHeight(month.overhead) + '%' }" :title="`Overhead: ${currencySymbol}${month.overhead.toLocaleString()}`"></div>
-                </div>
-                <span class="bar-label">{{ translateMonth(month.month) }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="two-column-grid">
-        <!-- Category Spending Breakdown -->
-        <div class="card">
+      <div class="finance-grid">
+        <!-- Monthly Revenue vs Cost Chart -->
+        <div class="card chart-card">
           <div class="card-header">
-            <h3 class="card-title">{{ t('finance.categorySpending.title') }}</h3>
+            <h3 class="card-title">{{ t('finance.revenueVsCosts.title') }}</h3>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot revenue-color"></span>{{ t('finance.revenueVsCosts.revenue') }}</span>
+              <span class="legend-item"><span class="legend-dot cost-color"></span>{{ t('finance.revenueVsCosts.costs') }}</span>
+            </div>
           </div>
-          <div class="category-list">
-            <div v-for="category in categorySpending" :key="category.category" class="category-item">
-              <div class="category-info">
-                <div class="category-name">{{ translateCategory(category.category) }}</div>
-                <div class="category-amount">{{ currencySymbol }}{{ category.amount.toLocaleString() }}</div>
+          <div class="chart-container">
+            <div class="bar-chart">
+              <div class="y-axis">
+                <span>{{ currencySymbol }}{{ maxRevenueValue }}K</span>
+                <span>{{ currencySymbol }}{{ Math.round(maxRevenueValue * 0.75) }}K</span>
+                <span>{{ currencySymbol }}{{ Math.round(maxRevenueValue * 0.5) }}K</span>
+                <span>{{ currencySymbol }}{{ Math.round(maxRevenueValue * 0.25) }}K</span>
+                <span>{{ currencySymbol }}0</span>
               </div>
-              <div class="category-bar-container">
-                <div class="category-bar" :style="{ width: category.percentage + '%' }"></div>
-              </div>
-              <div class="category-meta">
-                <span class="percentage">{{ category.percentage }}% {{ t('finance.categorySpending.ofTotal') }}</span>
-                <span class="change" :class="{ positive: category.change > 0, negative: category.change < 0 }">
-                  {{ category.change > 0 ? '+' : '' }}{{ category.change }}%
-                </span>
+              <!-- grid-4: four equal intervals match the 5 y-axis ticks above -->
+              <div class="chart-area grid-4">
+                <div v-for="month in monthlyRevenue" :key="month.month" class="bar-group">
+                  <div class="revenue-bars">
+                    <div
+                      class="revenue-bar has-tip"
+                      role="img"
+                      :style="{ height: getRevenueBarHeight(month.revenue) + '%' }"
+                      :data-tip="`Revenue: ${currencySymbol}${month.revenue.toLocaleString()}`"
+                      :aria-label="`Revenue: ${currencySymbol}${month.revenue.toLocaleString()}`"
+                    ></div>
+                    <div
+                      class="cost-bar has-tip"
+                      role="img"
+                      :style="{ height: getRevenueBarHeight(month.costs) + '%' }"
+                      :data-tip="`Costs: ${currencySymbol}${month.costs.toLocaleString()}`"
+                      :aria-label="`Costs: ${currencySymbol}${month.costs.toLocaleString()}`"
+                    ></div>
+                  </div>
+                  <span class="bar-label">{{ translateMonth(month.month) }}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Recent Transactions -->
-        <div class="card transactions-card">
+        <!-- Monthly Cost Flow Chart -->
+        <div class="card chart-card">
           <div class="card-header">
-            <h3 class="card-title">{{ t('finance.transactions.title') }}</h3>
+            <h3 class="card-title">{{ t('finance.monthlyCostFlow.title') }}</h3>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot procurement"></span>{{ t('finance.monthlyCostFlow.procurement') }}</span>
+              <span class="legend-item"><span class="legend-dot operational"></span>{{ t('finance.monthlyCostFlow.operational') }}</span>
+              <span class="legend-item"><span class="legend-dot labor"></span>{{ t('finance.monthlyCostFlow.labor') }}</span>
+              <span class="legend-item"><span class="legend-dot overhead"></span>{{ t('finance.monthlyCostFlow.overhead') }}</span>
+            </div>
           </div>
-          <div class="transactions-table-container">
-            <table class="transactions-table">
-              <thead>
-                <tr>
-                  <th>{{ t('finance.transactions.id') }}</th>
-                  <th>{{ t('finance.transactions.description') }}</th>
-                  <th>{{ t('finance.transactions.vendor') }}</th>
-                  <th>{{ t('finance.transactions.date') }}</th>
-                  <th class="text-right">{{ t('finance.transactions.amount') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="transaction in recentTransactions"
-                  :key="transaction.id"
-                  class="clickable-row"
-                  @click="handleTransactionClick(transaction)"
-                >
-                  <td class="transaction-id">{{ transaction.id.toString().padStart(3, '0') }}</td>
-                  <td class="transaction-description">{{ transaction.description }}</td>
-                  <td class="transaction-vendor">{{ transaction.vendor }}</td>
-                  <td class="transaction-date">{{ formatDateShort(transaction.date) }}</td>
-                  <td class="transaction-amount text-right">{{ currencySymbol }}{{ transaction.amount.toLocaleString() }}</td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="chart-container">
+            <div class="bar-chart">
+              <div class="y-axis">
+                <span>{{ currencySymbol }}25K</span>
+                <span>{{ currencySymbol }}20K</span>
+                <span>{{ currencySymbol }}15K</span>
+                <span>{{ currencySymbol }}10K</span>
+                <span>{{ currencySymbol }}5K</span>
+                <span>{{ currencySymbol }}0</span>
+              </div>
+              <!-- grid-5: five equal intervals match the 6 y-axis ticks above -->
+              <div class="chart-area grid-5">
+                <div v-for="month in monthlySpending" :key="month.month" class="bar-group">
+                  <div class="stacked-bar" @click="showCostDetail(month)">
+                    <div
+                      class="bar-segment procurement has-tip"
+                      role="img"
+                      :style="{ height: getBarHeight(month.procurement) + '%' }"
+                      :data-tip="`Procurement: ${currencySymbol}${month.procurement.toLocaleString()}`"
+                      :aria-label="`Procurement: ${currencySymbol}${month.procurement.toLocaleString()}`"
+                    ></div>
+                    <div
+                      class="bar-segment operational has-tip"
+                      role="img"
+                      :style="{ height: getBarHeight(month.operational) + '%' }"
+                      :data-tip="`Operational: ${currencySymbol}${month.operational.toLocaleString()}`"
+                      :aria-label="`Operational: ${currencySymbol}${month.operational.toLocaleString()}`"
+                    ></div>
+                    <div
+                      class="bar-segment labor has-tip"
+                      role="img"
+                      :style="{ height: getBarHeight(month.labor) + '%' }"
+                      :data-tip="`Labor: ${currencySymbol}${month.labor.toLocaleString()}`"
+                      :aria-label="`Labor: ${currencySymbol}${month.labor.toLocaleString()}`"
+                    ></div>
+                    <div
+                      class="bar-segment overhead has-tip"
+                      role="img"
+                      :style="{ height: getBarHeight(month.overhead) + '%' }"
+                      :data-tip="`Overhead: ${currencySymbol}${month.overhead.toLocaleString()}`"
+                      :aria-label="`Overhead: ${currencySymbol}${month.overhead.toLocaleString()}`"
+                    ></div>
+                  </div>
+                  <span class="bar-label">{{ translateMonth(month.month) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-column-grid">
+          <!-- Category Spending Breakdown -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">{{ t('finance.categorySpending.title') }}</h3>
+            </div>
+            <div class="category-list">
+              <div v-for="category in categorySpending" :key="category.category" class="category-item">
+                <div class="category-info">
+                  <div class="category-name">{{ translateCategory(category.category) }}</div>
+                  <div class="category-amount">{{ currencySymbol }}{{ category.amount.toLocaleString() }}</div>
+                </div>
+                <div class="category-bar-container">
+                  <div class="category-bar" :style="{ width: category.percentage + '%' }"></div>
+                </div>
+                <div class="category-meta">
+                  <span class="percentage"><span class="mono">{{ category.percentage }}%</span> {{ t('finance.categorySpending.ofTotal') }}</span>
+                  <!-- Trend badge: success for increase, danger for decrease, neutral for flat (same rule as before) -->
+                  <span
+                    class="badge change"
+                    :class="category.change > 0 ? 'success' : (category.change < 0 ? 'danger' : 'neutral')"
+                  >
+                    {{ category.change > 0 ? '+' : '' }}{{ category.change }}%
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div class="card transactions-card">
+            <div class="card-header">
+              <h3 class="card-title">{{ t('finance.transactions.title') }}</h3>
+            </div>
+            <div class="table-container transactions-table-container">
+              <table class="transactions-table">
+                <thead>
+                  <tr>
+                    <th>{{ t('finance.transactions.id') }}</th>
+                    <th>{{ t('finance.transactions.description') }}</th>
+                    <th>{{ t('finance.transactions.vendor') }}</th>
+                    <th>{{ t('finance.transactions.date') }}</th>
+                    <th class="num">{{ t('finance.transactions.amount') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="transaction in recentTransactions"
+                    :key="transaction.id"
+                    class="clickable-row"
+                    @click="handleTransactionClick(transaction)"
+                  >
+                    <td class="transaction-id">{{ transaction.id.toString().padStart(3, '0') }}</td>
+                    <td class="transaction-description">{{ transaction.description }}</td>
+                    <td class="transaction-vendor">{{ transaction.vendor }}</td>
+                    <td class="transaction-date">{{ formatDateShort(transaction.date) }}</td>
+                    <td class="transaction-amount num">{{ currencySymbol }}{{ transaction.amount.toLocaleString() }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -492,361 +539,427 @@ export default {
 </script>
 
 <style scoped>
-.stat-change {
-  margin-top: 0.75rem;
-  font-size: 0.875rem;
+/* Card, stat-card, table, badge, loading and error looks come from the global
+   classes in App.vue. Only page-specific layout and chart styling lives here. */
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- KPI footnotes ---------- */
+.stat-meta {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-3);
 }
 
 .stat-change.positive {
-  color: #059669;
-}
-
-.stat-change.negative {
-  color: #dc2626;
+  color: var(--success);
+  font-weight: 600;
 }
 
 .change-icon {
-  font-weight: 700;
-  font-size: 1rem;
+  flex-shrink: 0;
 }
 
-.chart-card {
-  margin-bottom: 1.75rem;
-}
-
-.chart-legend {
-  display: flex;
-  gap: 1.5rem;
-  font-size: 0.875rem;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: #64748b;
-}
-
-.legend-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-
-.legend-dot.procurement { background: #3b82f6; }
-.legend-dot.operational { background: #8b5cf6; }
-.legend-dot.labor { background: #10b981; }
-.legend-dot.overhead { background: #f59e0b; }
-.legend-dot.revenue-color { background: #0f172a; }
-.legend-dot.cost-color { background: #ef4444; }
-
-.stats-grid-finance {
+/* ---------- Page layout ---------- */
+.finance-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-.revenue-card {
-  border-left: 4px solid #0f172a;
-}
-
-.cost-card {
-  border-left: 4px solid #ef4444;
-}
-
-.profit-card {
-  border-left: 4px solid #3b82f6;
-}
-
-.stat-meta {
-  margin-top: 0.5rem;
-  font-size: 0.813rem;
-  color: #64748b;
-}
-
-.bar-group-revenue {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1;
-  height: 100%;
-}
-
-.revenue-bars {
-  width: 100%;
-  max-width: 80px;
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-  align-items: flex-end;
-  height: 100%;
-  padding-bottom: 2rem;
-}
-
-.revenue-bar, .cost-bar {
-  width: 50%;
-  max-width: 30px;
-  border-radius: 6px 6px 0 0;
-  transition: all 0.3s ease;
-  cursor: pointer;
-  min-height: 4px;
-}
-
-.revenue-bar {
-  background: #0f172a;
-}
-
-.cost-bar {
-  background: #ef4444;
-}
-
-.revenue-bar:hover, .cost-bar:hover {
-  opacity: 0.8;
-  transform: scaleY(1.05);
-}
-
-.chart-container {
-  padding: 1.5rem 0;
-}
-
-.bar-chart {
-  display: flex;
-  gap: 1.5rem;
-  height: 350px;
-}
-
-.y-axis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-right: 1rem;
-  font-size: 0.75rem;
-  color: #94a3b8;
-  border-right: 1px solid #e2e8f0;
-}
-
-.chart-area {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-around;
-  gap: 0.5rem;
-}
-
-.bar-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1;
-  height: 100%;
-}
-
-.stacked-bar {
-  width: 100%;
-  max-width: 60px;
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: stretch;
-  height: 100%;
-  padding-bottom: 2rem;
-  cursor: pointer;
-  transition: opacity 0.2s ease;
-}
-
-.stacked-bar:hover {
-  opacity: 0.85;
-}
-
-.bar-segment {
-  width: 100%;
-  transition: all 0.3s ease;
-  cursor: pointer;
-  display: block;
-}
-
-.bar-segment:first-child {
-  border-radius: 0 0 6px 6px;
-}
-
-.bar-segment:last-child {
-  border-radius: 6px 6px 0 0;
-}
-
-.bar-segment.procurement { background: #3b82f6; }
-.bar-segment.operational { background: #8b5cf6; }
-.bar-segment.labor { background: #10b981; }
-.bar-segment.overhead { background: #f59e0b; }
-
-.bar-segment:hover {
-  opacity: 0.8;
-}
-
-.bar-label {
-  margin-top: 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748b;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
 }
 
 .two-column-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-  gap: 1.75rem;
+  /* Transactions table (right) needs more room than the category list (left) */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-6);
+  align-items: start;
 }
 
+/* Grid gap owns the spacing; drop the global .card bottom margin inside grids */
+.finance-grid .card {
+  margin-bottom: 0;
+}
+
+/* ---------- Chart cards ---------- */
+.chart-card .card-header {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: 0.8125rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* Series colors follow the spec chart palette order */
+.legend-dot.revenue-color,
+.revenue-bar,
+.legend-dot.procurement,
+.bar-segment.procurement { background: var(--chart-1); }
+
+.legend-dot.cost-color,
+.cost-bar,
+.legend-dot.operational,
+.bar-segment.operational { background: var(--chart-2); }
+
+.legend-dot.labor,
+.bar-segment.labor { background: var(--chart-3); }
+
+.legend-dot.overhead,
+.bar-segment.overhead { background: var(--chart-4); }
+
+.chart-container {
+  padding-top: var(--space-2);
+}
+
+.bar-chart {
+  display: flex;
+  gap: var(--space-3);
+  height: 320px;
+}
+
+/* Y-axis ticks are zero-height flex items so each label is vertically centred
+   on its gridline. Bottom padding equals the x-axis label band (32px) so the
+   "0" tick lines up with the bar baseline. */
+.y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 40px;
+  padding-bottom: var(--space-8);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--chart-axis);
+}
+
+.y-axis span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.chart-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-around;
+  gap: var(--space-2);
+}
+
+/* Horizontal gridlines drawn behind the bars. The background tile size divides
+   the plot height into the same number of intervals as the y-axis ticks; the
+   bottom border is the baseline. */
+.chart-area::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: var(--space-8);
+  left: 0;
+  background-image: linear-gradient(to bottom, var(--chart-grid) 1px, transparent 1px);
+  background-size: 100% 25%;
+  border-bottom: 1px solid var(--border-strong);
+  pointer-events: none;
+}
+
+.chart-area.grid-5::before {
+  background-size: 100% 20%;
+}
+
+.bar-group {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Plot column: fills the space above the 32px label band; bar heights are
+   percentages of this box (unchanged chart math). */
+.revenue-bars {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 56px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.revenue-bar,
+.cost-bar {
+  flex: 1;
+  max-width: 20px;
+  min-height: 4px;
+  border-radius: 4px 4px 0 0;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.revenue-bar:hover,
+.cost-bar:hover {
+  opacity: 0.85;
+}
+
+.stacked-bar {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 40px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.stacked-bar:hover {
+  opacity: 0.9;
+}
+
+.bar-segment {
+  display: block;
+  width: 100%;
+  /* 1px surface-coloured seam between stacked segments */
+  box-shadow: inset 0 -1px 0 var(--surface);
+}
+
+.bar-segment:first-child {
+  box-shadow: none;
+}
+
+/* column-reverse: last DOM child is the visual top of the stack */
+.bar-segment:last-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.bar-label {
+  display: flex;
+  align-items: center;
+  height: var(--space-8);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--chart-axis);
+  white-space: nowrap;
+}
+
+/* Dark pill tooltip driven by the data-tip attribute */
+.has-tip {
+  position: relative;
+}
+
+.has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 10;
+  padding: var(--space-1) var(--space-2);
+  background: var(--sidebar-bg);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.has-tip:hover::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- Category spending ---------- */
 .category-list {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--space-5);
 }
 
 .category-item {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .category-info {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
+  gap: var(--space-3);
 }
 
 .category-name {
+  font-size: 0.875rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--text);
 }
 
 .category-amount {
-  font-weight: 700;
-  color: #2563eb;
-  font-size: 1.125rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .category-bar-container {
   width: 100%;
-  height: 8px;
-  background: #f1f5f9;
-  border-radius: 4px;
+  height: 6px;
+  background: var(--neutral-soft);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
 .category-bar {
   height: 100%;
-  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
-  border-radius: 4px;
-  transition: width 0.6s ease;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  transition: width 600ms var(--ease);
 }
 
 .category-meta {
   display: flex;
   justify-content: space-between;
-  font-size: 0.813rem;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 0.8125rem;
 }
 
 .percentage {
-  color: #64748b;
+  color: var(--text-3);
 }
 
-.change {
-  font-weight: 600;
+.badge.change {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-.change.positive {
-  color: #059669;
-}
-
-.change.negative {
-  color: #dc2626;
-}
-
+/* ---------- Transactions ---------- */
 .transactions-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .transactions-table-container {
-  overflow-y: auto;
   max-height: 400px;
+  overflow-y: auto;
 }
 
-.transactions-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.transactions-table thead {
+.transactions-table thead th {
   position: sticky;
   top: 0;
-  background: #f8fafc;
   z-index: 1;
-}
-
-.transactions-table th {
-  text-align: left;
-  padding: 0.625rem 0.75rem;
-  font-weight: 600;
-  color: #475569;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.transactions-table th.text-right {
-  text-align: right;
-}
-
-.transactions-table td {
-  padding: 0.75rem 0.75rem;
-  border-bottom: 1px solid #f1f5f9;
-  font-size: 0.875rem;
+  background: var(--surface-muted);
 }
 
 .transactions-table tbody tr {
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
-.transactions-table tbody tr:hover {
-  background: #f8fafc;
-}
-
-.transactions-table tbody tr.clickable-row:hover {
-  background: #eff6ff;
-}
-
-.transaction-id {
-  color: #64748b;
-  font-weight: 500;
-  font-family: 'Monaco', 'Courier New', monospace;
-  font-size: 0.813rem;
+.transaction-id,
+.transaction-date {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  color: var(--text-3);
+  white-space: nowrap;
 }
 
 .transaction-description {
-  color: #0f172a;
+  color: var(--text);
   font-weight: 500;
 }
 
 .transaction-vendor {
-  color: #64748b;
-}
-
-.transaction-date {
-  color: #64748b;
-  font-size: 0.813rem;
+  color: var(--text-3);
 }
 
 .transaction-amount {
-  font-weight: 700;
-  color: #0f172a;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
 }
 
-.text-right {
-  text-align: right;
+/* ---------- Responsive ---------- */
+@media (max-width: 1200px) {
+  .two-column-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .bar-chart {
+    height: 280px;
+  }
+}
+
+@media (max-width: 640px) {
+  .bar-chart {
+    height: 240px;
+    gap: var(--space-2);
+  }
+
+  .y-axis {
+    min-width: 32px;
+  }
+
+  .chart-area {
+    gap: var(--space-1);
+  }
+
+  .revenue-bars {
+    gap: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .revenue-bar,
+  .cost-bar,
+  .stacked-bar,
+  .category-bar,
+  .has-tip::after {
+    transition: none;
+  }
 }
 </style>

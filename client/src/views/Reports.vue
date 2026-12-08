@@ -8,102 +8,9 @@
     <div v-if="loading" class="loading">Loading reports...</div>
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
-      <!-- Quarterly Performance -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Quarterly Performance</h3>
-        </div>
-        <div class="table-container">
-          <table class="reports-table">
-            <thead>
-              <tr>
-                <th>Quarter</th>
-                <th>Total Orders</th>
-                <th>Total Revenue</th>
-                <th>Avg Order Value</th>
-                <th>Fulfillment Rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(q, index) in quarterlyData" :key="index">
-                <td><strong>{{ q.quarter }}</strong></td>
-                <td>{{ q.total_orders }}</td>
-                <td>${{ formatNumber(q.total_revenue) }}</td>
-                <td>${{ formatNumber(q.avg_order_value) }}</td>
-                <td>
-                  <span :class="getFulfillmentClass(q.fulfillment_rate)">
-                    {{ q.fulfillment_rate }}%
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Monthly Trends Chart -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Monthly Revenue Trend</h3>
-        </div>
-        <div class="chart-container">
-          <div class="bar-chart">
-            <div v-for="(month, index) in monthlyData" :key="index" class="bar-wrapper">
-              <div class="bar-container">
-                <div
-                  class="bar"
-                  :style="{ height: getBarHeight(month.revenue) + 'px' }"
-                  :title="'$' + formatNumber(month.revenue)"
-                ></div>
-              </div>
-              <div class="bar-label">{{ formatMonth(month.month) }}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Month-over-Month Comparison -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Month-over-Month Analysis</h3>
-        </div>
-        <div class="table-container">
-          <table class="reports-table">
-            <thead>
-              <tr>
-                <th>Month</th>
-                <th>Orders</th>
-                <th>Revenue</th>
-                <th>Change</th>
-                <th>Growth Rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(month, index) in monthlyData" :key="index">
-                <td><strong>{{ formatMonth(month.month) }}</strong></td>
-                <td>{{ month.order_count }}</td>
-                <td>${{ formatNumber(month.revenue) }}</td>
-                <td>
-                  <span v-if="index > 0" :class="getChangeClass(month.revenue, monthlyData[index - 1].revenue)">
-                    {{ getChangeValue(month.revenue, monthlyData[index - 1].revenue) }}
-                  </span>
-                  <span v-else>-</span>
-                </td>
-                <td>
-                  <span v-if="index > 0" :class="getChangeClass(month.revenue, monthlyData[index - 1].revenue)">
-                    {{ getGrowthRate(month.revenue, monthlyData[index - 1].revenue) }}
-                  </span>
-                  <span v-else>-</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Summary Stats -->
+      <!-- Summary Stats: KPI row leads the page (global .stats-grid / .stat-card) -->
       <div class="stats-grid">
-        <div class="stat-card">
+        <div class="stat-card info">
           <div class="stat-label">Total Revenue (YTD)</div>
           <div class="stat-value">${{ formatNumber(totalRevenue) }}</div>
         </div>
@@ -115,9 +22,107 @@
           <div class="stat-label">Total Orders (YTD)</div>
           <div class="stat-value">{{ totalOrders }}</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card success">
           <div class="stat-label">Best Performing Quarter</div>
           <div class="stat-value">{{ bestQuarter }}</div>
+        </div>
+      </div>
+
+      <div class="reports-grid">
+        <!-- Monthly Trends Chart (full width) -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3 class="card-title">Monthly Revenue Trend</h3>
+          </div>
+          <div class="chart-container">
+            <div class="bar-chart">
+              <div v-for="month in monthlyData" :key="month.month" class="bar-wrapper">
+                <div class="bar-container">
+                  <div
+                    class="bar has-tip"
+                    role="img"
+                    :style="{ height: getBarHeight(month.revenue) + 'px' }"
+                    :data-tip="'$' + formatNumber(month.revenue)"
+                    :aria-label="'$' + formatNumber(month.revenue)"
+                  ></div>
+                </div>
+                <div class="bar-label">{{ formatMonth(month.month) }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quarterly Performance -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Quarterly Performance</h3>
+          </div>
+          <div class="table-container">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>Quarter</th>
+                  <th class="num">Total Orders</th>
+                  <th class="num">Total Revenue</th>
+                  <th class="num">Avg Order Value</th>
+                  <th class="num">Fulfillment Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="q in quarterlyData" :key="q.quarter">
+                  <td class="row-label">{{ q.quarter }}</td>
+                  <td class="num">{{ q.total_orders }}</td>
+                  <td class="num">${{ formatNumber(q.total_revenue) }}</td>
+                  <td class="num">${{ formatNumber(q.avg_order_value) }}</td>
+                  <td class="num">
+                    <span class="rate-badge" :class="getFulfillmentClass(q.fulfillment_rate)">
+                      {{ q.fulfillment_rate }}%
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Month-over-Month Comparison -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Month-over-Month Analysis</h3>
+          </div>
+          <div class="table-container">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th class="num">Orders</th>
+                  <th class="num">Revenue</th>
+                  <th class="num">Change</th>
+                  <th class="num">Growth Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- index is still needed to compare with the previous month; the key uses month.month -->
+                <tr v-for="(month, index) in monthlyData" :key="month.month">
+                  <td class="row-label">{{ formatMonth(month.month) }}</td>
+                  <td class="num">{{ month.order_count }}</td>
+                  <td class="num">${{ formatNumber(month.revenue) }}</td>
+                  <td class="num">
+                    <span v-if="index > 0" :class="getChangeClass(month.revenue, monthlyData[index - 1].revenue)">
+                      {{ getChangeValue(month.revenue, monthlyData[index - 1].revenue) }}
+                    </span>
+                    <span v-else class="muted">-</span>
+                  </td>
+                  <td class="num">
+                    <span v-if="index > 0" :class="getChangeClass(month.revenue, monthlyData[index - 1].revenue)">
+                      {{ getGrowthRate(month.revenue, monthlyData[index - 1].revenue) }}
+                    </span>
+                    <span v-else class="muted">-</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -317,172 +322,178 @@ export default {
 </script>
 
 <style scoped>
-.reports {
-  padding: 0;
+/* Card, stat-card, table, badge, loading and error looks come from the global
+   classes in App.vue. Only page-specific layout and chart styling lives here. */
+
+/* ---------- Page layout ---------- */
+/* Tables stack full width: each has 5-6 numeric columns and gets clipped side by side */
+.reports-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
 }
 
-.card {
-  background: white;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+.chart-card {
+  grid-column: 1 / -1;
 }
 
-.card-header {
-  margin-bottom: 1.5rem;
+/* Grid gap owns the spacing; drop the global .card bottom margin inside the grid */
+.reports-grid .card {
+  margin-bottom: 0;
 }
 
-.card-title {
-  font-size: 1.25rem;
+/* ---------- Tables ---------- */
+.row-label {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: #0f172a;
-  margin: 0;
+  color: var(--text);
+  white-space: nowrap;
 }
 
-.reports-table {
-  width: 100%;
-  border-collapse: collapse;
+.reports-table td.num {
+  white-space: nowrap;
 }
 
-.reports-table th {
-  background: #f8fafc;
-  padding: 0.75rem;
-  text-align: left;
+.rate-badge {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.positive-change {
+  color: var(--success);
   font-weight: 600;
-  color: #64748b;
-  border-bottom: 2px solid #e2e8f0;
 }
 
-.reports-table td {
-  padding: 0.75rem;
-  border-bottom: 1px solid #e2e8f0;
+.negative-change {
+  color: var(--danger);
+  font-weight: 600;
 }
 
-.reports-table tr:hover {
-  background: #f8fafc;
+.muted {
+  color: var(--text-4);
 }
 
+/* ---------- Monthly revenue chart ---------- */
 .chart-container {
-  padding: 2rem 1rem;
-  min-height: 300px;
+  padding-top: var(--space-2);
 }
 
 .bar-chart {
   display: flex;
   align-items: flex-end;
-  justify-content: space-around;
-  height: 250px;
-  gap: 0.5rem;
 }
 
 .bar-wrapper {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  flex: 1;
-  max-width: 80px;
 }
 
+/* Fixed 200px plot box (matches the 200px max in getBarHeight). Its background
+   draws four equal gridline intervals; the bottom border is the baseline.
+   Wrappers touch edge to edge so the lines read as continuous. */
 .bar-container {
+  position: relative;
+  width: 100%;
   height: 200px;
   display: flex;
   align-items: flex-end;
-  width: 100%;
+  justify-content: center;
+  padding: 0 var(--space-1);
+  background-image: linear-gradient(to bottom, var(--chart-grid) 1px, transparent 1px);
+  background-size: 100% 25%;
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .bar {
   width: 100%;
-  background: linear-gradient(to top, #3b82f6, #60a5fa);
+  max-width: 36px;
+  background: var(--chart-1);
   border-radius: 4px 4px 0 0;
-  transition: all 0.3s;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
 }
 
 .bar:hover {
-  background: linear-gradient(to top, #2563eb, #3b82f6);
+  background: var(--accent-hover);
 }
 
 .bar-label {
-  margin-top: 0.5rem;
-  font-size: 0.75rem;
-  color: #64748b;
-  text-align: center;
-  transform: rotate(-45deg);
-  white-space: nowrap;
-  margin-top: 1.5rem;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
-
-.stat-card {
-  background: white;
-  border-radius: 12px;
-  padding: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  border-left: 4px solid #3b82f6;
-}
-
-.stat-label {
-  font-size: 0.875rem;
-  color: #64748b;
-  margin-bottom: 0.5rem;
-}
-
-.stat-value {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.badge {
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.875rem;
+  margin-top: var(--space-3);
+  font-size: 11px;
   font-weight: 500;
-}
-
-.badge.success {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.badge.warning {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.badge.danger {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.positive-change {
-  color: #16a34a;
-  font-weight: 600;
-}
-
-.negative-change {
-  color: #dc2626;
-  font-weight: 600;
-}
-
-.loading {
+  color: var(--chart-axis);
   text-align: center;
-  padding: 3rem;
-  color: #64748b;
+  white-space: nowrap;
 }
 
-.error {
-  background: #fee2e2;
-  color: #991b1b;
-  padding: 1rem;
-  border-radius: 8px;
-  margin: 1rem 0;
+/* Dark pill tooltip driven by the data-tip attribute */
+.has-tip {
+  position: relative;
+}
+
+.has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 10;
+  padding: var(--space-1) var(--space-2);
+  background: var(--sidebar-bg);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.has-tip:hover::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1200px) {
+  .reports-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .bar-label {
+    font-size: 10px;
+  }
+}
+
+/* Small screens: let the chart scroll horizontally instead of squeezing the
+   month labels; top padding keeps the tooltip inside the scroll box. */
+@media (max-width: 640px) {
+  .chart-container {
+    overflow-x: auto;
+    padding-top: var(--space-6);
+  }
+
+  .bar-chart {
+    min-width: 600px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .has-tip::after {
+    transition: none;
+  }
 }
 </style>

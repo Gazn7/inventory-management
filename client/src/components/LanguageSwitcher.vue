@@ -1,7 +1,10 @@
 <template>
   <div class="language-switcher">
     <button
+      type="button"
       class="language-button"
+      aria-haspopup="true"
+      :aria-expanded="isDropdownOpen"
       @click="toggleDropdown"
       @blur="handleBlur"
     >
@@ -93,38 +96,51 @@ const selectLanguage = (locale) => {
   position: relative;
 }
 
+/* Compact 36px trigger for the white topbar */
 .language-button {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.875rem;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
   font-family: inherit;
-  font-size: 0.875rem;
-  color: #334155;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-2);
 }
 
 .language-button:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--surface-hover);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.language-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 .globe-icon {
-  color: #64748b;
+  width: 18px;
+  height: 18px;
+  color: var(--text-3);
   flex-shrink: 0;
 }
 
 .language-label {
-  font-weight: 500;
+  white-space: nowrap;
 }
 
 .chevron {
-  color: #64748b;
-  transition: transform 0.2s ease;
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+  transition: transform var(--dur) var(--ease);
   flex-shrink: 0;
 }
 
@@ -134,15 +150,28 @@ const selectLanguage = (locale) => {
 
 .dropdown-menu {
   position: absolute;
-  top: calc(100% + 0.5rem);
+  top: calc(100% + var(--space-2));
   right: 0;
-  min-width: 160px;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  min-width: 168px;
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   z-index: 1000;
   overflow: hidden;
+  animation: dropdown-in var(--dur) var(--ease);
+}
+
+@keyframes dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .dropdown-item {
@@ -150,26 +179,30 @@ const selectLanguage = (locale) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-3);
+  height: 36px;
+  padding: 0 var(--space-3);
   background: none;
   border: none;
+  border-radius: var(--radius-sm);
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background-color var(--dur-fast) var(--ease);
   font-family: inherit;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #334155;
+  color: var(--text-2);
 }
 
 .dropdown-item:hover {
-  background: #f8fafc;
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .dropdown-item.active {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .language-name {
@@ -177,7 +210,21 @@ const selectLanguage = (locale) => {
 }
 
 .check-icon {
-  color: #2563eb;
+  color: var(--accent);
   flex-shrink: 0;
+}
+
+/* Globe-only trigger on very small screens */
+@media (max-width: 640px) {
+  .language-label,
+  .chevron {
+    display: none;
+  }
+
+  .language-button {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
 }
 </style>

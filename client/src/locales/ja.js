@@ -8,7 +8,14 @@ export default {
     demandForecast: '需要予測',
     restocking: '補充発注',
     companyName: '触媒コンポーネンツ',
-    subtitle: '在庫管理システム'
+    subtitle: '在庫管理システム',
+    reports: 'レポート',
+    workspace: 'ワークスペース',
+    collapse: '折りたたむ',
+    expand: 'サイドバーを展開',
+    openMenu: 'ナビゲーションを開く',
+    closeMenu: 'ナビゲーションを閉じる',
+    mainNavigation: 'メインナビゲーション'
   },
 
   // Dashboard
@@ -235,7 +242,9 @@ export default {
     category: 'カテゴリ',
     orderStatus: '注文ステータス',
     all: 'すべて',
-    allMonths: 'すべての月'
+    allMonths: 'すべての月',
+    reset: 'リセット',
+    resetAll: 'すべてのフィルターをリセット'
   },
 
   // Statuses

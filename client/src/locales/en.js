@@ -8,7 +8,14 @@ export default {
     demandForecast: 'Demand Forecast',
     restocking: 'Restocking',
     companyName: 'Catalyst Components',
-    subtitle: 'Inventory Management System'
+    subtitle: 'Inventory Management System',
+    reports: 'Reports',
+    workspace: 'Workspace',
+    collapse: 'Collapse',
+    expand: 'Expand sidebar',
+    openMenu: 'Open navigation',
+    closeMenu: 'Close navigation',
+    mainNavigation: 'Main navigation'
   },
 
   // Dashboard
@@ -235,7 +242,9 @@ export default {
     category: 'Category',
     orderStatus: 'Order Status',
     all: 'All',
-    allMonths: 'All Months'
+    allMonths: 'All Months',
+    reset: 'Reset',
+    resetAll: 'Reset all filters'
   },
 
   // Statuses
