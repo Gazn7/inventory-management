@@ -6,6 +6,8 @@ All data is from September 2025 and includes warehouse, category, and date field
 
 import json
 import os
+import tempfile
+import threading
 
 # Get the directory where this file is located
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -34,6 +36,37 @@ recent_transactions = load_json_file('transactions.json')
 
 # Load purchase orders
 purchase_orders = load_json_file('purchase_orders.json')
+
+# Restocking orders are the only dataset the API writes back to disk.
+# The path is a module-level variable so tests can redirect it to a temp file.
+RESTOCKING_ORDERS_FILE = os.path.join(DATA_DIR, 'restocking_orders.json')
+restocking_orders = load_json_file('restocking_orders.json')
+
+# FastAPI runs sync endpoints in a thread pool, so two orders can be submitted
+# at the same moment. Callers must hold this lock across "compute next id ->
+# append -> save" so ids stay unique and memory and disk never diverge.
+restocking_orders_lock = threading.Lock()
+
+
+def save_restocking_orders(orders_to_save):
+    """Persist restocking orders to RESTOCKING_ORDERS_FILE.
+
+    Writes to a uniquely named temp file in the same directory, then swaps it
+    in with os.replace, which is atomic: a crash mid-write can never leave a
+    truncated file that would break the next server start. On failure the temp
+    file is removed so no stray files accumulate in server/data/.
+    """
+    target = RESTOCKING_ORDERS_FILE
+    fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(target), suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'w') as f:
+            json.dump(orders_to_save, f, indent=2)
+            f.write('\n')
+        os.replace(tmp_path, target)
+    except BaseException:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
 
 # All data is now loaded from JSON files in the data/ directory
 # This allows for easier maintenance and updates of the sample data

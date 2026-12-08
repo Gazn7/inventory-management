@@ -6,98 +6,108 @@
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <div v-else class="dashboard-body">
       <!-- Key Performance Indicators -->
-      <div class="kpi-section">
+      <section class="dashboard-section">
         <h3 class="section-title">{{ t('dashboard.kpi.title') }}</h3>
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span class="kpi-label">{{ t('dashboard.kpi.inventoryTurnover') }}</span>
+        <div class="stats-grid kpi-grid">
+          <div class="stat-card kpi-card">
+            <div class="stat-label">{{ t('dashboard.kpi.inventoryTurnover') }}</div>
+            <div class="stat-value">4.2</div>
+            <div class="kpi-goal">
+              <span>{{ t('dashboard.kpi.goal') }}:</span>
+              <span class="kpi-goal-value">4.5</span>
+              <span class="kpi-delta">-6.67%</span>
             </div>
-            <div class="kpi-value">4.2</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: 4.5 (-6.67%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress" style="width: 93.33%"></div>
             </div>
           </div>
 
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span class="kpi-label">{{ t('dashboard.kpi.ordersFulfilled') }}</span>
+          <div class="stat-card kpi-card">
+            <div class="stat-label">{{ t('dashboard.kpi.ordersFulfilled') }}</div>
+            <div class="stat-value">{{ ordersData.fulfilled }}</div>
+            <div class="kpi-goal">
+              <span>{{ t('dashboard.kpi.goal') }}:</span>
+              <span class="kpi-goal-value">{{ ordersData.goal }}</span>
+              <span class="kpi-delta">{{ calculatePercentage(ordersData.fulfilled, ordersData.goal) }}%</span>
             </div>
-            <div class="kpi-value">{{ ordersData.fulfilled }}</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: {{ ordersData.goal }} ({{ calculatePercentage(ordersData.fulfilled, ordersData.goal) }}%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress" :style="{ width: calculatePercentage(ordersData.fulfilled, ordersData.goal) + '%' }"></div>
             </div>
           </div>
 
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span class="kpi-label">{{ t('dashboard.kpi.orderFillRate') }}</span>
+          <div class="stat-card kpi-card">
+            <div class="stat-label">{{ t('dashboard.kpi.orderFillRate') }}</div>
+            <div class="stat-value">{{ fillRate }}%</div>
+            <div class="kpi-goal">
+              <span>{{ t('dashboard.kpi.goal') }}:</span>
+              <span class="kpi-goal-value">95%</span>
+              <span class="kpi-delta">{{ fillRate - 95 > 0 ? '+' : '' }}{{ (fillRate - 95).toFixed(2) }}%</span>
             </div>
-            <div class="kpi-value">{{ fillRate }}%</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: 95% ({{ fillRate - 95 > 0 ? '+' : '' }}{{ (fillRate - 95).toFixed(2) }}%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress success" :style="{ width: (fillRate / 95 * 100) + '%' }"></div>
             </div>
           </div>
 
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span class="kpi-label">{{ t(selectedPeriod === 'all' ? 'dashboard.kpi.revenueYTD' : 'dashboard.kpi.revenueMTD') }}</span>
+          <!-- Revenue values are the widest; this card may span 2 columns at narrower widths (see styles) -->
+          <div class="stat-card kpi-card kpi-card-wide">
+            <div class="stat-label">{{ t(selectedPeriod === 'all' ? 'dashboard.kpi.revenueYTD' : 'dashboard.kpi.revenueMTD') }}</div>
+            <div class="stat-value">{{ formatCurrency(Math.round(summary.total_orders_value), selectedCurrency) }}</div>
+            <div class="kpi-goal">
+              <span>{{ t('dashboard.kpi.goal') }}:</span>
+              <span class="kpi-goal-value">{{ formatCurrency(revenueGoal, selectedCurrency) }}</span>
+              <span class="kpi-delta">{{ summary.total_orders_value > revenueGoal ? '+' : '' }}{{ ((summary.total_orders_value / revenueGoal - 1) * 100).toFixed(1) }}%</span>
             </div>
-            <div class="kpi-value">{{ formatCurrency(Math.round(summary.total_orders_value), selectedCurrency) }}</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: {{ formatCurrency(revenueGoal, selectedCurrency) }} ({{ summary.total_orders_value > revenueGoal ? '+' : '' }}{{ ((summary.total_orders_value / revenueGoal - 1) * 100).toFixed(1) }}%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress" :style="{ width: Math.min((summary.total_orders_value / revenueGoal * 100), 100) + '%' }"></div>
             </div>
           </div>
 
-          <div class="kpi-card">
-            <div class="kpi-header">
-              <span class="kpi-label">{{ t('dashboard.kpi.avgProcessingTime') }}</span>
+          <div class="stat-card kpi-card">
+            <div class="stat-label">{{ t('dashboard.kpi.avgProcessingTime') }}</div>
+            <div class="stat-value">2.8</div>
+            <div class="kpi-goal">
+              <span>{{ t('dashboard.kpi.goal') }}:</span>
+              <span class="kpi-goal-value">3.0</span>
+              <span class="kpi-delta">-6.67%</span>
             </div>
-            <div class="kpi-value">2.8</div>
-            <div class="kpi-goal">{{ t('dashboard.kpi.goal') }}: 3.0 (-6.67%)</div>
             <div class="kpi-progress-bar">
               <div class="kpi-progress success" style="width: 93.33%"></div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <!-- Summary Section -->
-      <div class="summary-section">
+      <section class="dashboard-section">
         <h3 class="section-title">{{ t('dashboard.summary.title') }}</h3>
-      </div>
 
-      <!-- Charts Grid -->
-      <div class="charts-grid">
-        <!-- Order Health Dashboard -->
-        <div class="card chart-card">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('dashboard.orderHealth.title') }}</h3>
-          </div>
-          <div class="chart-content">
+        <!-- Charts Grid: 2/3 + 1/3 on wide screens, single column at <=1200px -->
+        <div class="overview-grid">
+          <!-- Order Health Dashboard -->
+          <div class="card chart-card order-health-card">
+            <div class="card-header">
+              <h3 class="card-title">{{ t('dashboard.orderHealth.title') }}</h3>
+            </div>
             <div class="order-health-container">
               <!-- Left: Donut Chart -->
               <div class="order-health-chart">
-                <svg viewBox="0 0 200 200" class="donut-svg-compact">
-                  <circle cx="100" cy="100" r="65" fill="none" stroke="#e2e8f0" stroke-width="25"/>
-                  <circle cx="100" cy="100" r="65" fill="none" stroke="#10b981" stroke-width="25"
+                <!-- Segment colors come from CSS classes (chart palette tokens); geometry/dash math unchanged -->
+                <svg viewBox="0 0 200 200" class="donut-svg-compact" role="img" :aria-label="t('dashboard.orderHealth.title')">
+                  <circle cx="100" cy="100" r="65" fill="none" class="donut-track" stroke-width="25"/>
+                  <circle cx="100" cy="100" r="65" fill="none" class="donut-seg seg-delivered" stroke-width="25"
                     :stroke-dasharray="`${getCircleSegment(statusData.delivered)} 408`"
                     stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
-                  <circle cx="100" cy="100" r="65" fill="none" stroke="#3b82f6" stroke-width="25"
+                  <circle cx="100" cy="100" r="65" fill="none" class="donut-seg seg-shipped" stroke-width="25"
                     :stroke-dasharray="`${getCircleSegment(statusData.shipped)} 408`"
                     :stroke-dashoffset="`-${getCircleSegment(statusData.delivered)}`"
                     transform="rotate(-90 100 100)"/>
-                  <circle cx="100" cy="100" r="65" fill="none" stroke="#f59e0b" stroke-width="25"
+                  <circle cx="100" cy="100" r="65" fill="none" class="donut-seg seg-processing" stroke-width="25"
                     :stroke-dasharray="`${getCircleSegment(statusData.processing)} 408`"
                     :stroke-dashoffset="`-${getCircleSegment(statusData.delivered) + getCircleSegment(statusData.shipped)}`"
                     transform="rotate(-90 100 100)"/>
-                  <circle cx="100" cy="100" r="65" fill="none" stroke="#ef4444" stroke-width="25"
+                  <circle cx="100" cy="100" r="65" fill="none" class="donut-seg seg-backordered" stroke-width="25"
                     :stroke-dasharray="`${getCircleSegment(statusData.backordered)} 408`"
                     :stroke-dashoffset="`-${getCircleSegment(statusData.delivered) + getCircleSegment(statusData.shipped) + getCircleSegment(statusData.processing)}`"
                     transform="rotate(-90 100 100)"/>
@@ -105,10 +115,10 @@
                   <text x="100" y="120" text-anchor="middle" class="donut-center-value">{{ orderHealthMetrics.totalOrders }}</text>
                 </svg>
                 <div class="donut-legend-compact">
-                  <div class="legend-item-compact"><span class="legend-dot" style="background: #10b981"></span>{{ t('status.delivered') }}</div>
-                  <div class="legend-item-compact"><span class="legend-dot" style="background: #3b82f6"></span>{{ t('status.shipped') }}</div>
-                  <div class="legend-item-compact"><span class="legend-dot" style="background: #f59e0b"></span>{{ t('status.processing') }}</div>
-                  <div class="legend-item-compact"><span class="legend-dot" style="background: #ef4444"></span>{{ t('status.backordered') }}</div>
+                  <div class="legend-item-compact"><span class="legend-dot seg-delivered"></span>{{ t('status.delivered') }}</div>
+                  <div class="legend-item-compact"><span class="legend-dot seg-shipped"></span>{{ t('status.shipped') }}</div>
+                  <div class="legend-item-compact"><span class="legend-dot seg-processing"></span>{{ t('status.processing') }}</div>
+                  <div class="legend-item-compact"><span class="legend-dot seg-backordered"></span>{{ t('status.backordered') }}</div>
                 </div>
               </div>
 
@@ -135,143 +145,149 @@
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- Inventory by Category -->
-        <div class="card chart-card">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('dashboard.inventoryValue.title') }}</h3>
-          </div>
-          <div class="chart-content">
+          <!-- Inventory by Category -->
+          <div class="card chart-card category-card">
+            <div class="card-header">
+              <h3 class="card-title">{{ t('dashboard.inventoryValue.title') }}</h3>
+            </div>
             <div class="horizontal-bar-chart" v-if="categoryData.length > 0">
               <div v-for="cat in categoryData" :key="cat.name" class="h-bar-item">
-                <div class="h-bar-label">{{ translateCategory(cat.name) }}</div>
+                <div class="h-bar-meta">
+                  <span class="h-bar-label">{{ translateCategory(cat.name) }}</span>
+                  <span class="h-bar-value">{{ selectedCurrency === 'JPY' ? formatCurrency(cat.value, selectedCurrency) : `$${(cat.value / 1000).toFixed(1)}K` }}</span>
+                </div>
                 <div class="h-bar-container">
-                  <div class="h-bar" :style="{ width: (cat.value / maxCategoryValue * 100) + '%', background: cat.color }">
-                    <span class="h-bar-value">{{ selectedCurrency === 'JPY' ? formatCurrency(cat.value, selectedCurrency) : `$${(cat.value / 1000).toFixed(1)}K` }}</span>
-                  </div>
+                  <!-- Width math unchanged; bar fill now uses the chart palette via CSS instead of cat.color -->
+                  <div class="h-bar" :style="{ width: (cat.value / maxCategoryValue * 100) + '%' }"></div>
                 </div>
               </div>
             </div>
-            <div v-else class="no-data">{{ t('dashboard.inventoryShortages.noData') }}</div>
+            <div v-else class="empty-state">{{ t('dashboard.inventoryShortages.noData') }}</div>
           </div>
-        </div>
 
-        <!-- Inventory Shortages -->
-        <div class="card chart-card full-width">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('dashboard.inventoryShortages.title') }} ({{ backlogItems.length }})</h3>
+          <!-- Inventory Shortages -->
+          <div class="card chart-card full-width">
+            <div class="card-header">
+              <h3 class="card-title">
+                {{ t('dashboard.inventoryShortages.title') }}
+                <span class="count-pill">{{ backlogItems.length }}</span>
+              </h3>
+            </div>
+            <div v-if="backlogItems.length === 0" class="empty-state no-backlog">
+              <span class="success-icon-wrap">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="success-icon" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+              </span>
+              <p class="no-backlog-text">{{ t('dashboard.inventoryShortages.noShortages') }}</p>
+            </div>
+            <div v-else class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{{ t('dashboard.inventoryShortages.orderId') }}</th>
+                    <th>{{ t('dashboard.inventoryShortages.sku') }}</th>
+                    <th>{{ t('dashboard.inventoryShortages.itemName') }}</th>
+                    <th class="num">{{ t('dashboard.inventoryShortages.quantityNeeded') }}</th>
+                    <th class="num">{{ t('dashboard.inventoryShortages.quantityAvailable') }}</th>
+                    <th>{{ t('dashboard.inventoryShortages.shortage') }}</th>
+                    <th>{{ t('dashboard.inventoryShortages.daysDelayed') }}</th>
+                    <th>{{ t('dashboard.inventoryShortages.priority') }}</th>
+                    <th class="col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="item in backlogItems"
+                    :key="item.id"
+                  >
+                    <td @click="showBacklogDetail(item)" class="is-clickable cell-mono cell-strong">{{ item.order_id }}</td>
+                    <td @click="showBacklogDetail(item)" class="is-clickable cell-mono">{{ item.item_sku }}</td>
+                    <td @click="showBacklogDetail(item)" class="is-clickable cell-strong cell-name">{{ translateProductName(item.item_name) }}</td>
+                    <td @click="showBacklogDetail(item)" class="is-clickable num">{{ item.quantity_needed }}</td>
+                    <td @click="showBacklogDetail(item)" class="is-clickable num">{{ item.quantity_available }}</td>
+                    <td @click="showBacklogDetail(item)" class="is-clickable">
+                      <span class="badge danger badge-num">
+                        {{ Math.abs(item.quantity_needed - item.quantity_available) }} {{ t('dashboard.inventoryShortages.unitsShort') }}
+                      </span>
+                    </td>
+                    <td @click="showBacklogDetail(item)" class="is-clickable">
+                      <!-- Same threshold as before (> 7 days = critical); color now via token classes -->
+                      <span :class="['delay', item.days_delayed > 7 ? 'delay-critical' : 'delay-warning']">
+                        {{ item.days_delayed }} {{ t('dashboard.inventoryShortages.days') }}
+                      </span>
+                    </td>
+                    <td @click="showBacklogDetail(item)" class="is-clickable">
+                      <span :class="['badge', item.priority]">
+                        {{ translatePriority(item.priority) }}
+                      </span>
+                    </td>
+                    <td class="col-actions">
+                      <button
+                        v-if="!item.purchase_order_id"
+                        @click.stop="openPOModal(item)"
+                        class="btn btn-sm btn-primary po-button"
+                      >
+                        Create PO
+                      </button>
+                      <button
+                        v-else
+                        @click.stop="viewPO(item)"
+                        class="btn btn-sm btn-secondary po-button"
+                      >
+                        View PO
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div v-if="backlogItems.length === 0" class="no-backlog">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="success-icon">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-            </svg>
-            <p class="no-backlog-text">{{ t('dashboard.inventoryShortages.noShortages') }}</p>
-          </div>
-          <div v-else class="table-container">
-            <table>
-              <thead>
-                <tr>
-                  <th>{{ t('dashboard.inventoryShortages.orderId') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.sku') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.itemName') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.quantityNeeded') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.quantityAvailable') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.shortage') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.daysDelayed') }}</th>
-                  <th>{{ t('dashboard.inventoryShortages.priority') }}</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="item in backlogItems"
-                  :key="item.id"
-                >
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;"><strong>{{ item.order_id }}</strong></td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;"><strong>{{ item.item_sku }}</strong></td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ translateProductName(item.item_name) }}</td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ item.quantity_needed }}</td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">{{ item.quantity_available }}</td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">
-                    <span class="badge danger">
-                      {{ Math.abs(item.quantity_needed - item.quantity_available) }} {{ t('dashboard.inventoryShortages.unitsShort') }}
-                    </span>
-                  </td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">
-                    <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b', fontWeight: 600 }">
-                      {{ item.days_delayed }} {{ t('dashboard.inventoryShortages.days') }}
-                    </span>
-                  </td>
-                  <td @click="showBacklogDetail(item)" style="cursor: pointer;">
-                    <span :class="['badge', item.priority]">
-                      {{ translatePriority(item.priority) }}
-                    </span>
-                  </td>
-                  <td>
-                    <button
-                      v-if="!item.purchase_order_id"
-                      @click.stop="openPOModal(item)"
-                      class="po-button create"
-                    >
-                      Create PO
-                    </button>
-                    <button
-                      v-else
-                      @click.stop="viewPO(item)"
-                      class="po-button view"
-                    >
-                      View PO
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
 
-        <!-- Top Products Table -->
-        <div class="card chart-card full-width">
-          <div class="card-header">
-            <h3 class="card-title">{{ t('dashboard.topProducts.title') }}</h3>
-          </div>
-          <div class="table-container">
-            <table>
-              <thead>
-                <tr>
-                  <th>{{ t('dashboard.topProducts.product') }}</th>
-                  <th>{{ t('dashboard.topProducts.sku') }}</th>
-                  <th>{{ t('dashboard.topProducts.category') }}</th>
-                  <th>{{ t('dashboard.topProducts.unitsOrdered') }}</th>
-                  <th>{{ t('dashboard.topProducts.revenue') }}</th>
-                  <th>{{ t('dashboard.topProducts.firstOrder') }}</th>
-                  <th>{{ t('dashboard.topProducts.stockStatus') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="item in topProducts"
-                  :key="item.sku"
-                  class="clickable-row"
-                  @click="showProductDetail(item)"
-                >
-                  <td><strong>{{ translateProductName(item.name) }}</strong></td>
-                  <td>{{ item.sku }}</td>
-                  <td>{{ translateCategory(item.category) }}</td>
-                  <td>{{ item.unitsOrdered }}</td>
-                  <td><strong>{{ formatCurrency(item.revenue, selectedCurrency) }}</strong></td>
-                  <td>{{ formatDate(item.firstOrderDate) }}</td>
-                  <td>
-                    <span :class="['badge', getStockBadge(item.stockLevel)]">
-                      {{ translateStockLevel(item.stockLevel) }}
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          <!-- Top Products Table -->
+          <div class="card chart-card full-width">
+            <div class="card-header">
+              <h3 class="card-title">{{ t('dashboard.topProducts.title') }}</h3>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{{ t('dashboard.topProducts.product') }}</th>
+                    <th>{{ t('dashboard.topProducts.sku') }}</th>
+                    <th>{{ t('dashboard.topProducts.category') }}</th>
+                    <th class="num">{{ t('dashboard.topProducts.unitsOrdered') }}</th>
+                    <th class="num">{{ t('dashboard.topProducts.revenue') }}</th>
+                    <th>{{ t('dashboard.topProducts.firstOrder') }}</th>
+                    <th>{{ t('dashboard.topProducts.stockStatus') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="item in topProducts"
+                    :key="item.sku"
+                    class="clickable-row"
+                    @click="showProductDetail(item)"
+                  >
+                    <td class="cell-strong">{{ translateProductName(item.name) }}</td>
+                    <td class="cell-mono">{{ item.sku }}</td>
+                    <td>{{ translateCategory(item.category) }}</td>
+                    <td class="num">{{ item.unitsOrdered }}</td>
+                    <td class="num cell-strong">{{ formatCurrency(item.revenue, selectedCurrency) }}</td>
+                    <td class="cell-date">{{ formatDate(item.firstOrderDate) }}</td>
+                    <td>
+                      <span :class="['badge', getStockBadge(item.stockLevel)]">
+                        {{ translateStockLevel(item.stockLevel) }}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
 
     <ProductDetailModal
@@ -727,545 +743,495 @@ export default {
 </script>
 
 <style scoped>
-.page-header {
+/*
+ * Overview page styles.
+ * Relies on global classes from App.vue: .page-header, .stats-grid, .stat-card,
+ * .stat-label, .stat-value, .card, .card-header, .card-title, .table-container,
+ * .num, .badge (+ variants), .btn/.btn-sm/.btn-primary/.btn-secondary,
+ * .loading, .error, .empty-state. Only page-specific layout lives here.
+ */
+
+/* Vertical rhythm between page sections: 24px */
+.dashboard-body {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
+  flex-direction: column;
+  gap: var(--space-6);
 }
 
-.header-meta {
-  font-size: 0.813rem;
-  color: #64748b;
+.dashboard-section {
+  min-width: 0;
 }
 
-.kpi-section {
-  margin-bottom: 1.5rem;
+/* Spacing between cards comes from the flex/grid gaps; drop the global card margin so it isn't doubled */
+.dashboard-body .card {
+  margin-bottom: 0;
 }
 
+/* Product names stay readable instead of wrapping onto 3 lines */
+.cell-name {
+  min-width: 180px;
+}
+
+/* Section eyebrow (labels style from the type scale) */
 .section-title {
-  font-size: 1rem;
+  margin: 0 0 var(--space-3);
+  font-size: 0.6875rem;
   font-weight: 600;
-  color: #475569;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 1rem;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
 }
 
+/* ---------- KPI row ---------- */
+
+/*
+ * Five KPIs: one row of 5 on wide screens. At narrower widths we switch to
+ * 3 / 2 columns and let the revenue card (widest value) span 2 columns;
+ * `dense` packing back-fills the gap so no row is left with a hole.
+ */
 .kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  margin-bottom: 0; /* section gap handles spacing */
 }
 
 .kpi-card {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.kpi-header {
-  margin-bottom: 0.75rem;
+/* Reserve two label lines so values line up even when some labels wrap */
+.kpi-card .stat-label {
+  min-height: 3em;
+  align-items: flex-start;
+  margin-bottom: 0;
 }
 
-.kpi-label {
-  font-size: 0.813rem;
-  font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
+.kpi-card .stat-label::before {
+  margin-top: 0.3em; /* keep the status dot on the first text line */
 }
 
-.kpi-value {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 0.5rem;
-  letter-spacing: -0.025em;
+.kpi-card .stat-value {
+  font-size: clamp(1.125rem, 12.5cqi, 1.625rem);
+  margin-top: var(--space-1);
 }
 
 .kpi-goal {
-  font-size: 0.813rem;
-  color: #64748b;
-  margin-bottom: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-size: 0.8125rem;
+  color: var(--text-3);
 }
 
+.kpi-goal-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.kpi-delta {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--neutral);
+}
+
+/* Progress pinned to the card bottom so bars align across cards of differing height */
 .kpi-progress-bar {
   width: 100%;
   height: 6px;
-  background: #f1f5f9;
-  border-radius: 3px;
+  margin-top: auto;
+  background: var(--neutral-soft);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
 .kpi-progress {
   height: 100%;
-  background: #3b82f6;
-  border-radius: 3px;
-  transition: width 0.6s ease;
+  max-width: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  transition: width 600ms var(--ease);
 }
 
 .kpi-progress.success {
-  background: #10b981;
+  background: var(--success);
 }
 
-.charts-grid {
+/* ---------- Overview grid (2/3 + 1/3) ---------- */
+
+.overview-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.chart-card {
+  min-width: 0;
 }
 
 .chart-card.full-width {
   grid-column: 1 / -1;
 }
 
-.chart-content {
-  padding: 1rem;
-}
-
-.donut-chart {
-  display: flex;
+.count-pill {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3rem;
+  min-width: 24px;
+  height: 22px;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+  border: 1px solid var(--neutral-border);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--neutral);
+  vertical-align: middle;
 }
 
-.donut-svg {
-  width: 200px;
-  height: 200px;
-}
+/* ---------- Order health ---------- */
 
-.donut-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  font-size: 0.875rem;
-  color: #475569;
-}
-
-.legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-}
-
-/* Order Health Dashboard Styles */
 .order-health-container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-8);
   align-items: center;
-  padding: 1rem;
-  min-height: 240px;
 }
 
 .order-health-chart {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 0 1rem;
+  gap: var(--space-4);
 }
 
 .donut-svg-compact {
-  width: 200px;
-  height: 200px;
+  width: 184px;
+  height: 184px;
+  display: block;
 }
 
+/* Track and segment colors from the chart palette (CSS overrides presentation attrs) */
+.donut-track {
+  stroke: var(--chart-grid);
+}
+
+.donut-seg {
+  transition: stroke-dasharray var(--dur) var(--ease), stroke-dashoffset var(--dur) var(--ease);
+}
+
+.donut-seg.seg-delivered { stroke: var(--chart-2); }
+.donut-seg.seg-shipped { stroke: var(--chart-1); }
+.donut-seg.seg-processing { stroke: var(--chart-3); }
+.donut-seg.seg-backordered { stroke: var(--chart-5); }
+
 .donut-center-label {
-  font-size: 12px;
-  fill: #64748b;
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  fill: var(--text-3);
 }
 
 .donut-center-value {
-  font-size: 36px;
-  fill: #0f172a;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  fill: var(--text);
 }
 
 .donut-legend-compact {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.625rem 1.25rem;
+  grid-template-columns: repeat(2, auto);
+  gap: var(--space-2) var(--space-5);
 }
 
 .legend-item-compact {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: #475569;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
   font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
 }
 
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.legend-dot.seg-delivered { background: var(--chart-2); }
+.legend-dot.seg-shipped { background: var(--chart-1); }
+.legend-dot.seg-processing { background: var(--chart-3); }
+.legend-dot.seg-backordered { background: var(--chart-5); }
+
 .order-health-metrics {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  justify-content: center;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .health-metric {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
-  text-align: center;
-  width: 100%;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  min-width: 0;
 }
 
 .health-metric-label {
-  font-size: 0.688rem;
-  color: #64748b;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
 }
 
 .health-metric-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
-.metric-good {
-  color: #10b981;
-}
+.metric-good { color: var(--success); }
+.metric-warning { color: var(--warning); }
+.metric-bad { color: var(--danger); }
 
-.metric-warning {
-  color: #f59e0b;
-}
+/* ---------- Inventory value by category ---------- */
 
-.metric-bad {
-  color: #ef4444;
+.category-card {
+  display: flex;
+  flex-direction: column;
 }
 
 .horizontal-bar-chart {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  padding: 0 1rem;
+  justify-content: center;
+  gap: var(--space-5);
 }
 
 .h-bar-item {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.h-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
 }
 
 .h-bar-label {
-  width: 120px;
-  min-width: 120px;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #475569;
-  flex-shrink: 0;
+  color: var(--text-2);
+  min-width: 0;
+}
+
+.h-bar-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .h-bar-container {
-  flex: 1;
-  height: 32px;
-  background: #f8fafc;
-  border-radius: 6px;
+  height: 8px;
+  background: var(--chart-grid);
+  border-radius: 4px;
   overflow: hidden;
 }
 
 .h-bar {
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 0.75rem;
-  transition: width 0.6s ease;
+  background: var(--chart-1);
+  border-radius: 4px;
+  transition: width 600ms var(--ease);
 }
 
-.h-bar-value {
-  font-size: 0.813rem;
-  font-weight: 700;
-  color: white;
-}
+/* ---------- Tables ---------- */
 
-.line-chart {
-  display: flex;
-  gap: 1.5rem;
-  height: 280px;
-}
-
-.line-y-axis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-right: 1rem;
-  font-size: 0.75rem;
-  color: #94a3b8;
-  border-right: 1px solid #e2e8f0;
-}
-
-.line-chart-area {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-around;
-  gap: 0.5rem;
-}
-
-.line-bar-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1;
-  max-width: 80px;
-  gap: 0.5rem;
-}
-
-.line-bar-wrapper {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-}
-
-.line-bar {
-  width: 100%;
-  max-width: 60px;
-  min-height: 8px;
-  background: #3b82f6;
-  border-radius: 6px 6px 0 0;
-  transition: all 0.3s ease;
+.is-clickable,
+.clickable-row {
   cursor: pointer;
-  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
 }
 
-.line-bar.empty-bar {
-  background: #e2e8f0;
-  box-shadow: none;
-  min-height: 4px;
-}
-
-.line-bar:hover {
-  background: #2563eb;
-  transform: scaleY(1.05);
-}
-
-.line-bar.empty-bar:hover {
-  background: #cbd5e1;
-  transform: none;
-}
-
-.line-bar-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748b;
+.cell-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
-.no-data {
-  padding: 2rem;
-  text-align: center;
-  color: #94a3b8;
-  font-size: 0.875rem;
+.cell-strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
+.cell-date {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.badge-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.delay {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.delay-critical { color: var(--danger); }
+.delay-warning { color: var(--warning); }
+
+.col-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---------- Empty state (no shortages) ---------- */
+
 .no-backlog {
-  padding: 3rem;
-  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-3);
+}
+
+.success-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
 }
 
 .success-icon {
-  width: 48px;
-  height: 48px;
-  color: #10b981;
+  width: 24px;
+  height: 24px;
+  color: var(--success);
 }
 
 .no-backlog-text {
-  font-size: 1.125rem;
-  color: #10b981;
-  font-weight: 600;
   margin: 0;
-}
-
-.clickable-row {
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.clickable-row:hover {
-  background: #eff6ff !important;
-}
-
-/* Tasks Card Styles */
-.tasks-card {
-  margin-bottom: 2rem;
-}
-
-.tasks-content {
-  padding: 1.5rem;
-}
-
-.task-input-container {
-  display: flex;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.task-input {
-  flex: 1;
-  padding: 0.75rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  transition: border-color 0.2s ease;
-}
-
-.task-input:focus {
-  outline: none;
-  border-color: #667eea;
-}
-
-.task-add-btn {
-  padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
+  font-size: 0.9375rem;
   font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  color: var(--text-2);
 }
 
-.task-add-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
+/* ---------- Responsive ---------- */
+
+/* 5 KPIs no longer fit comfortably: 3 columns, revenue spans 2 */
+@media (max-width: 1360px) {
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kpi-card-wide {
+    grid-column: span 2;
+  }
+
+  .kpi-card .stat-value {
+    font-size: 1.75rem;
+  }
 }
 
-.task-add-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+/* Chart + side list stack */
+@media (max-width: 1200px) {
+  .overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.no-tasks {
-  text-align: center;
-  padding: 2rem;
-  color: #64748b;
-  font-style: italic;
+@media (max-width: 900px) {
+  .order-health-container {
+    gap: var(--space-6);
+  }
 }
 
-.tasks-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+@media (max-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-card .stat-value {
+    font-size: 1.5rem;
+  }
+
+  .order-health-container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .order-health-metrics {
+    gap: var(--space-2);
+  }
+
+  .health-metric {
+    padding: var(--space-3);
+  }
+
+  .health-metric-value {
+    font-size: 1.125rem;
+  }
 }
 
-.task-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background: #f8fafc;
-  border-radius: 8px;
-  border: 2px solid transparent;
-  transition: all 0.2s ease;
+@media (max-width: 400px) {
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kpi-card-wide {
+    grid-column: auto;
+  }
 }
 
-.task-item:hover {
-  border-color: #e2e8f0;
-  background: white;
-}
-
-.task-item.completed {
-  opacity: 0.6;
-}
-
-.task-item.completed .task-text {
-  text-decoration: line-through;
-  color: #94a3b8;
-}
-
-.task-checkbox {
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
-  accent-color: #667eea;
-}
-
-.task-text {
-  flex: 1;
-  cursor: pointer;
-  user-select: none;
-  color: #0f172a;
-  font-size: 0.95rem;
-}
-
-.task-delete-btn {
-  width: 28px;
-  height: 28px;
-  background: #ef4444;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 1.25rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-
-.task-delete-btn:hover {
-  background: #dc2626;
-  transform: scale(1.1);
-}
-
-.po-button {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.813rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.po-button.create {
-  background: #3b82f6;
-  color: white;
-}
-
-.po-button.create:hover {
-  background: #2563eb;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
-}
-
-.po-button.view {
-  background: #64748b;
-  color: white;
-}
-
-.po-button.view:hover {
-  background: #475569;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(100, 116, 139, 0.3);
+@media (prefers-reduced-motion: reduce) {
+  .kpi-progress,
+  .h-bar,
+  .donut-seg {
+    transition: none;
+  }
 }
 </style>

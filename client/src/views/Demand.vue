@@ -9,9 +9,14 @@
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
       <div class="demand-trend-cards">
-        <div class="trend-card increasing-card">
+        <div class="card trend-card increasing-card">
           <div class="trend-header">
-            <div class="trend-icon">↑</div>
+            <div class="trend-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 14l5-5 3 3 6-6" />
+                <path d="M12 6h5v5" />
+              </svg>
+            </div>
             <div>
               <div class="trend-label">{{ t('demand.increasingDemand') }}</div>
               <div class="trend-count">{{ t('demand.itemsCount', { count: getForecastsByTrend('increasing').length }) }}</div>
@@ -20,7 +25,8 @@
           <div class="trend-items">
             <div v-for="item in getForecastsByTrend('increasing').slice(0, 5)" :key="item.id" class="trend-item">
               <span class="item-name">{{ item.item_name }}</span>
-              <span class="item-change">+{{ getChangePercent(item) }}%</span>
+              <!-- getChangePercent already prefixes positive values with "+" -->
+              <span class="item-change">{{ getChangePercent(item) }}%</span>
             </div>
             <div v-if="getForecastsByTrend('increasing').length > 5" class="more-items">
               +{{ getForecastsByTrend('increasing').length - 5 }} {{ t('demand.more') }}
@@ -28,9 +34,14 @@
           </div>
         </div>
 
-        <div class="trend-card stable-card">
+        <div class="card trend-card stable-card">
           <div class="trend-header">
-            <div class="trend-icon">→</div>
+            <div class="trend-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10h14" />
+                <path d="M13 6l4 4-4 4" />
+              </svg>
+            </div>
             <div>
               <div class="trend-label">{{ t('demand.stableDemand') }}</div>
               <div class="trend-count">{{ t('demand.itemsCount', { count: getForecastsByTrend('stable').length }) }}</div>
@@ -47,9 +58,14 @@
           </div>
         </div>
 
-        <div class="trend-card decreasing-card">
+        <div class="card trend-card decreasing-card">
           <div class="trend-header">
-            <div class="trend-icon">↓</div>
+            <div class="trend-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6l5 5 3-3 6 6" />
+                <path d="M12 14h5V9" />
+              </svg>
+            </div>
             <div>
               <div class="trend-label">{{ t('demand.decreasingDemand') }}</div>
               <div class="trend-count">{{ t('demand.itemsCount', { count: getForecastsByTrend('decreasing').length }) }}</div>
@@ -77,21 +93,21 @@
               <tr>
                 <th>{{ t('demand.table.sku') }}</th>
                 <th>{{ t('demand.table.itemName') }}</th>
-                <th>{{ t('demand.table.currentDemand') }}</th>
-                <th>{{ t('demand.table.forecastedDemand') }}</th>
-                <th>{{ t('demand.table.change') }}</th>
+                <th class="num">{{ t('demand.table.currentDemand') }}</th>
+                <th class="num">{{ t('demand.table.forecastedDemand') }}</th>
+                <th class="num">{{ t('demand.table.change') }}</th>
                 <th>{{ t('demand.table.trend') }}</th>
                 <th>{{ t('demand.table.period') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="forecast in forecasts" :key="forecast.id">
-                <td><strong>{{ forecast.item_sku }}</strong></td>
-                <td>{{ forecast.item_name }}</td>
-                <td>{{ forecast.current_demand }}</td>
-                <td><strong>{{ forecast.forecasted_demand }}</strong></td>
-                <td>
-                  <span :style="{ color: getChangeColor(forecast) }">
+                <td class="sku">{{ forecast.item_sku }}</td>
+                <td class="item-cell">{{ forecast.item_name }}</td>
+                <td class="num">{{ forecast.current_demand }}</td>
+                <td class="num forecast-value">{{ forecast.forecasted_demand }}</td>
+                <td class="num">
+                  <span class="change-value" :style="{ color: getChangeColor(forecast) }">
                     {{ getChangePercent(forecast) }}%
                   </span>
                 </td>
@@ -100,7 +116,7 @@
                     {{ t(`trends.${forecast.trend}`) }}
                   </span>
                 </td>
-                <td>{{ translatePeriod(forecast.period) }}</td>
+                <td class="period-cell">{{ translatePeriod(forecast.period) }}</td>
               </tr>
             </tbody>
           </table>
@@ -179,14 +195,15 @@ export default {
       const change = forecast.forecasted_demand - forecast.current_demand
       const changePercent = Math.abs((change / forecast.current_demand) * 100)
 
-      // If change is within ±2%, consider it stable and show blue
+      // If change is within ±2%, consider it stable and show the info tone.
+      // Return values are design tokens (same branching as before, hex swapped for var()).
       if (changePercent <= 2) {
-        return '#3b82f6' // Blue for stable
+        return 'var(--info)' // Stable
       }
 
-      if (change > 0) return '#10b981' // Green for increasing
-      if (change < 0) return '#ef4444' // Red for decreasing
-      return '#3b82f6' // Blue for no change
+      if (change > 0) return 'var(--success)' // Increasing
+      if (change < 0) return 'var(--danger)' // Decreasing
+      return 'var(--info)' // No change
     }
 
     const translatePeriod = (period) => {
@@ -224,146 +241,181 @@ export default {
 </script>
 
 <style scoped>
+/* Card, table, badge, loading and error looks come from the global classes in
+   App.vue. Only page-specific layout lives here. */
+
+/* ---------- Trend summary cards ---------- */
 .demand-trend-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
 }
 
 .trend-card {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1.5rem;
-  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  /* grid gap owns the spacing, not the global .card margin */
+  margin-bottom: 0;
+  transition: box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 
 .trend-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.increasing-card {
-  border-left: 4px solid #10b981;
-}
-
-.stable-card {
-  border-left: 4px solid #3b82f6;
-}
-
-.decreasing-card {
-  border-left: 4px solid #ef4444;
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
 }
 
 .trend-header {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid #f1f5f9;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .trend-icon {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
-  font-size: 1.75rem;
-  font-weight: 700;
   flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
 }
 
 .increasing-card .trend-icon {
-  background: #d1fae5;
-  color: #059669;
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success);
 }
 
 .stable-card .trend-icon {
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--info-soft);
+  border-color: var(--info-border);
+  color: var(--info);
 }
 
 .decreasing-card .trend-icon {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger);
 }
 
+/* Eyebrow label style from the spec type scale */
 .trend-label {
-  font-size: 0.875rem;
+  font-size: 0.6875rem;
   font-weight: 600;
-  color: #64748b;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
 }
 
 .trend-count {
+  margin-top: var(--space-1);
   font-size: 1.5rem;
   font-weight: 700;
-  color: #0f172a;
-  margin-top: 0.25rem;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
 .trend-items {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
 }
 
 .trend-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.5rem 0.75rem;
-  background: #f8fafc;
-  border-radius: 6px;
-  transition: background 0.2s;
-}
-
-.trend-item:hover {
-  background: #f1f5f9;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
 }
 
 .item-name {
-  font-size: 0.875rem;
-  color: #0f172a;
-  font-weight: 500;
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-right: 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-2);
 }
 
 .item-change {
-  font-size: 0.813rem;
-  font-weight: 700;
   flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .increasing-card .item-change {
-  color: #059669;
+  color: var(--success);
 }
 
 .stable-card .item-change {
-  color: #3b82f6;
+  color: var(--info);
 }
 
 .decreasing-card .item-change {
-  color: #dc2626;
+  color: var(--danger);
 }
 
 .item-change.neutral {
-  color: #64748b;
+  color: var(--text-3);
 }
 
 .more-items {
-  font-size: 0.813rem;
-  color: #64748b;
-  font-style: italic;
-  text-align: center;
-  padding: 0.5rem;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+/* ---------- Forecast table ---------- */
+.sku {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.item-cell {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.forecast-value {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.change-value {
+  font-weight: 600;
+}
+
+.period-cell {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 640px) {
+  .demand-trend-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trend-card {
+    transition: none;
+  }
 }
 </style>

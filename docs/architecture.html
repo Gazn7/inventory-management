@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory System Architecture</title>
+<script>
+  // Mark JS as available before first paint so reveal animations never hide content when JS is off.
+  document.documentElement.classList.add('js');
+  try {
+    var t = localStorage.getItem('arch-theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Archivo:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Tokens: drafting paper (light) / blueprint (dark) ---------- */
+  :root {
+    --paper: #ece7db;
+    --paper-2: #e2dccd;
+    --paper-3: #d8d1bf;
+    --ink: #1b1a17;
+    --ink-2: #5b574d;
+    --ink-3: #8a8474;
+    --line: #b7af9d;
+    --grid-minor: rgba(27, 26, 23, .055);
+    --grid-major: rgba(27, 26, 23, .10);
+    --signal: #e2491a;
+    --signal-ink: #fff6ef;
+    --signal-soft: rgba(226, 73, 26, .12);
+    --ok: #2f6b3a;
+    --warn: #a9760a;
+    --hatch: rgba(27, 26, 23, .16);
+    --shadow: 0 1px 0 rgba(27, 26, 23, .08), 0 12px 30px -18px rgba(27, 26, 23, .35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #0c2747;
+      --paper-2: #10305a;
+      --paper-3: #173c6b;
+      --ink: #e9f2fc;
+      --ink-2: #a8c1dc;
+      --ink-3: #7896b8;
+      --line: #3f6898;
+      --grid-minor: rgba(233, 242, 252, .05);
+      --grid-major: rgba(233, 242, 252, .11);
+      --signal: #ffb347;
+      --signal-ink: #1a1200;
+      --signal-soft: rgba(255, 179, 71, .14);
+      --ok: #7fd99a;
+      --warn: #ffd166;
+      --hatch: rgba(233, 242, 252, .20);
+      --shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 14px 34px -18px rgba(0, 0, 0, .7);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0c2747;
+    --paper-2: #10305a;
+    --paper-3: #173c6b;
+    --ink: #e9f2fc;
+    --ink-2: #a8c1dc;
+    --ink-3: #7896b8;
+    --line: #3f6898;
+    --grid-minor: rgba(233, 242, 252, .05);
+    --grid-major: rgba(233, 242, 252, .11);
+    --signal: #ffb347;
+    --signal-ink: #1a1200;
+    --signal-soft: rgba(255, 179, 71, .14);
+    --ok: #7fd99a;
+    --warn: #ffd166;
+    --hatch: rgba(233, 242, 252, .20);
+    --shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 14px 34px -18px rgba(0, 0, 0, .7);
+  }
+
+  /* ---------- Base ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+      linear-gradient(var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    background-position: -1px -1px;
+    font: 400 15px/1.6 "Archivo", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .4s ease, color .4s ease;
+  }
+  ::selection { background: var(--signal); color: var(--signal-ink); }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  code {
+    font: 500 12.5px/1.4 "JetBrains Mono", ui-monospace, monospace;
+    color: var(--ink);
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    padding: 0 5px;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  a { color: inherit; }
+
+  .sheet {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 16px 96px;
+  }
+
+  /* ---------- Drawing header strip ---------- */
+  .strip {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--ink);
+    color: var(--paper);
+    font: 500 11px/1 "JetBrains Mono", monospace;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .strip-inner {
+    max-width: 1180px; margin: 0 auto; padding: 0 16px;
+    display: flex; align-items: center; gap: 22px; height: 38px;
+    overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+  }
+  .strip-inner::-webkit-scrollbar { display: none; }
+  .strip b { color: var(--signal); font-weight: 700; }
+  .strip nav { display: flex; gap: 18px; margin-left: auto; }
+  .strip nav a { text-decoration: none; opacity: .7; transition: opacity .2s; }
+  .strip nav a:hover { opacity: 1; color: var(--signal); }
+  .theme-btn {
+    font: inherit; letter-spacing: inherit; text-transform: inherit;
+    background: transparent; color: var(--paper);
+    border: 1px solid currentColor; border-radius: 2px;
+    padding: 5px 9px; cursor: pointer; opacity: .85;
+  }
+  .theme-btn:hover { opacity: 1; color: var(--signal); }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 40px;
+    padding: 64px 0 28px;
+    align-items: end;
+    border-bottom: 2px solid var(--ink);
+  }
+  .kicker {
+    font: 500 12px/1 "JetBrains Mono", monospace;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .kicker::before { content: ""; width: 28px; height: 2px; background: var(--signal); }
+  h1 {
+    font-family: "Big Shoulders Display", Impact, sans-serif;
+    font-weight: 900;
+    font-size: clamp(54px, 9.5vw, 128px);
+    line-height: .84;
+    letter-spacing: -.01em;
+    text-transform: uppercase;
+    margin: 20px 0 26px;
+  }
+  h1 .outline {
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--ink);
+  }
+  h1 .dot { color: var(--signal); }
+  .hero p.lede { max-width: 560px; font-size: 17px; color: var(--ink-2); margin: 0; }
+  .hero p.lede strong { color: var(--ink); font-weight: 600; }
+
+  /* Title block, as found in the corner of an engineering drawing */
+  .titleblock {
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 13px;
+  }
+  .titleblock > div {
+    padding: 9px 12px 10px;
+    border-right: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    min-width: 0;
+  }
+  .titleblock > div:nth-child(2n) { border-right: none; }
+  .titleblock > div.wide { grid-column: 1 / -1; border-right: none; }
+  .titleblock > div:nth-last-child(-n+2) { border-bottom: none; }
+  .titleblock .k {
+    display: block;
+    font: 500 9.5px/1.2 "JetBrains Mono", monospace;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3);
+    margin-bottom: 3px;
+  }
+  .titleblock .v { font-weight: 600; }
+  .titleblock .big {
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight: 800; font-size: 34px; line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .titleblock .big small { font-size: 15px; color: var(--ink-2); font-weight: 600; margin-left: 4px; }
+  .titleblock .zero { color: var(--signal); }
+
+  /* ---------- Section frame ---------- */
+  section { padding-top: 72px; }
+  .sec-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 22px;
+    align-items: baseline;
+    margin-bottom: 26px;
+  }
+  .sec-no {
+    grid-row: span 2;
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight: 900; font-size: 72px; line-height: .8;
+    color: transparent; -webkit-text-stroke: 1.5px var(--signal);
+  }
+  h2 {
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight: 800; font-size: 38px; line-height: 1;
+    text-transform: uppercase; letter-spacing: .01em;
+    margin: 0;
+  }
+  .sec-head p { margin: 0; color: var(--ink-2); max-width: 680px; }
+  .sec-tag {
+    font: 500 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--ink-3); margin-left: 10px; vertical-align: middle;
+  }
+
+  .panel {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+  /* Registration corner marks */
+  .panel.marks::before, .panel.marks::after {
+    content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none;
+  }
+  .panel.marks::before { top: -8px; left: -8px; border-top: 2px solid var(--signal); border-left: 2px solid var(--signal); }
+  .panel.marks::after { bottom: -8px; right: -8px; border-bottom: 2px solid var(--signal); border-right: 2px solid var(--signal); }
+
+  /* ---------- 01 Schematic ---------- */
+  .schematic-scroll { overflow-x: auto; padding: 22px 18px 14px; }
+  .schematic { display: block; width: 100%; min-width: 760px; height: auto; }
+  .schematic .frame { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; }
+  .schematic .head { fill: var(--ink); }
+  .schematic .head-t { fill: var(--paper); font: 800 21px "Big Shoulders Display", sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  .schematic .port { fill: var(--signal); font: 700 12px "JetBrains Mono", monospace; }
+  .schematic .blk { fill: var(--paper-2); stroke: var(--line); stroke-width: 1; }
+  .schematic .blk-k { fill: var(--ink-3); font: 500 9.5px "JetBrains Mono", monospace; letter-spacing: .12em; }
+  .schematic .blk-v { fill: var(--ink); font: 600 13px "Archivo", sans-serif; }
+  .schematic .blk-m { fill: var(--ink-2); font: 400 11px "JetBrains Mono", monospace; }
+  .schematic .note { fill: var(--ink-3); font: 400 10.5px "JetBrains Mono", monospace; font-style: italic; }
+  .schematic .dim { stroke: var(--ink-3); stroke-width: 1; fill: none; }
+  .schematic .dim-t { fill: var(--ink-3); font: 500 10px "JetBrains Mono", monospace; letter-spacing: .16em; }
+  .schematic .wire { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+  .schematic .wire.res { stroke-dasharray: 5 4; }
+  .schematic .wire-t { fill: var(--ink); font: 700 9.5px "JetBrains Mono", monospace; letter-spacing: .1em; }
+  .schematic .arrow { fill: var(--ink); }
+  .schematic .packet { fill: var(--signal); }
+  .schematic .balloon circle { fill: var(--signal); }
+  .schematic .balloon text { fill: var(--signal-ink); font: 700 11px "JetBrains Mono", monospace; text-anchor: middle; dominant-baseline: central; }
+  .schematic .file { fill: var(--paper); stroke: var(--line); }
+  .schematic .file-bar { fill: var(--signal); opacity: .85; }
+  .schematic .file-t { fill: var(--ink); font: 500 10.5px "JetBrains Mono", monospace; }
+  .schematic .file-n { fill: var(--ink-2); font: 500 10.5px "JetBrains Mono", monospace; text-anchor: end; }
+  .schematic .hatch-fill { fill: url(#hatch); }
+  .schematic #hatch line { stroke: var(--hatch); }
+
+  html.js .schematic .wire { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  html.js .schematic.in .wire { animation: draw 1.1s cubic-bezier(.6,.1,.2,1) forwards; }
+  html.js .schematic.in .wire.res { animation: draw-dashed 1.1s cubic-bezier(.6,.1,.2,1) forwards; }
+  html.js .schematic.in .w2 { animation-delay: .35s !important; }
+  html.js .schematic.in .w3 { animation-delay: .7s !important; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes draw-dashed { 0% { stroke-dashoffset: 1; stroke-dasharray: 1; } 99% { stroke-dasharray: 1; } 100% { stroke-dashoffset: 0; stroke-dasharray: .018 .014; } }
+  html.js .schematic .packet { opacity: 0; }
+  html.js .schematic.in .packet { animation: fade-in .3s 1.4s forwards; }
+  @keyframes fade-in { to { opacity: 1; } }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 8px 26px;
+    border-top: 1px solid var(--line);
+    padding: 12px 18px;
+    font: 500 11px/1.3 "JetBrains Mono", monospace; color: var(--ink-2);
+    letter-spacing: .04em;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend i { display: inline-block; }
+  .lg-solid { width: 26px; height: 0; border-top: 2px solid var(--ink); }
+  .lg-dash { width: 26px; height: 0; border-top: 2px dashed var(--ink); }
+  .lg-pkt { width: 8px; height: 8px; background: var(--signal); }
+  .lg-bal { width: 14px; height: 14px; border-radius: 50%; background: var(--signal); }
+
+  /* ---------- 02 Bill of materials ---------- */
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead th {
+    text-align: left;
+    font: 500 10px/1.2 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--paper); background: var(--ink);
+    padding: 11px 14px; white-space: nowrap;
+  }
+  tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background-color .15s ease; }
+  tbody tr:hover { background: var(--signal-soft); }
+  tbody tr:hover td.itemno { color: var(--signal); }
+  td.itemno { font: 700 12px "JetBrains Mono", monospace; color: var(--ink-3); width: 56px; }
+  td.part { font-weight: 600; white-space: nowrap; }
+  td.ver { font: 500 12px "JetBrains Mono", monospace; color: var(--ink-2); white-space: nowrap; }
+  td.muted { color: var(--ink-2); }
+  tr.group td {
+    background: var(--paper-2);
+    font: 700 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ink-2); padding: 9px 14px;
+  }
+  tr.group:hover { background: none; }
+
+  /* ---------- 03 Routing sheet (data flow) ---------- */
+  .ops { display: grid; gap: 0; counter-reset: op; }
+  .op {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) minmax(0, 260px);
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .op:last-child { border-bottom: none; }
+  .op-no {
+    border-right: 1px solid var(--line);
+    padding: 18px 0 18px 18px;
+    display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+  }
+  .op-no .code { font: 700 11px "JetBrains Mono", monospace; letter-spacing: .1em; color: var(--ink-3); }
+  .op-no .bal {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--signal); color: var(--signal-ink);
+    font: 700 13px/30px "JetBrains Mono", monospace; text-align: center;
+  }
+  .op-body { padding: 18px 22px; }
+  .op-body h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  .op-body p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+  .op-at {
+    border-left: 1px dashed var(--line);
+    padding: 18px 18px;
+    font: 500 12px/1.5 "JetBrains Mono", monospace; color: var(--ink-2);
+    background: repeating-linear-gradient(-45deg, transparent 0 7px, var(--grid-minor) 7px 8px);
+  }
+  .op-at .k { display: block; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+  .op-at b { color: var(--ink); font-weight: 700; }
+  .op::after {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--signal); transform: scaleY(0); transform-origin: top; transition: transform .25s ease;
+  }
+  .op:hover::after { transform: scaleY(1); }
+
+  /* ---------- 04 Stations (frontend routes) ---------- */
+  .stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .station {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    padding: 16px 16px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    transition: transform .2s ease, box-shadow .2s ease;
+    box-shadow: var(--shadow);
+  }
+  .station:hover { transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--signal); }
+  .station.off { border-style: dashed; background: transparent; box-shadow: none; }
+  .station.off:hover { box-shadow: 6px 6px 0 var(--ink-3); }
+  .station .path {
+    font-family: "Big Shoulders Display", sans-serif; font-weight: 800;
+    font-size: 30px; line-height: 1; letter-spacing: .01em;
+  }
+  .station .path.dim { color: var(--ink-3); }
+  .station .file { font: 500 12px "JetBrains Mono", monospace; color: var(--ink-2); }
+  .station .calls { font-size: 13px; color: var(--ink-2); }
+  .station .calls code { font-size: 11.5px; }
+  .mode { display: flex; gap: 0; margin-top: auto; border: 1px solid var(--ink); width: fit-content; }
+  .mode span {
+    font: 700 9.5px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase;
+    padding: 6px 8px; color: var(--ink-3);
+  }
+  .mode span + span { border-left: 1px solid var(--ink); }
+  .mode span.on { background: var(--ink); color: var(--paper); }
+  .mode span.on.sig { background: var(--signal); color: var(--signal-ink); }
+  .station .filt { font: 500 11px "JetBrains Mono", monospace; color: var(--ink-2); }
+
+  .subassy { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0; margin-top: 22px; }
+  .subassy > div { padding: 18px 20px; border-right: 1px solid var(--line); }
+  .subassy > div:last-child { border-right: none; }
+  .subassy h3 {
+    margin: 0 0 10px;
+    font: 700 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--signal);
+  }
+  .subassy ul { list-style: none; margin: 0; padding: 0; }
+  .subassy li { padding: 6px 0; border-bottom: 1px dotted var(--line); font-size: 14px; display: flex; justify-content: space-between; gap: 12px; }
+  .subassy li:last-child { border-bottom: none; }
+  .subassy li span { color: var(--ink-2); text-align: right; }
+
+  /* ---------- 05 Endpoint register ---------- */
+  .verb {
+    font: 700 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .08em;
+    padding: 4px 6px; border: 1px solid var(--ink); display: inline-block;
+  }
+  .path-cell code { background: none; border: none; padding: 0; font-size: 13px; font-weight: 700; }
+  .chip {
+    display: inline-block; margin: 1px 4px 1px 0;
+    font: 500 11px/1 "JetBrains Mono", monospace;
+    padding: 4px 7px; border: 1px solid var(--line); color: var(--ink-2);
+  }
+  .chip.on { border-color: var(--signal); color: var(--signal); background: var(--signal-soft); }
+  .none { color: var(--ink-3); font: 500 12px "JetBrains Mono", monospace; }
+  .kind { font: 500 10px/1 "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
+
+  /* ---------- 06 Stock sheet (data files) ---------- */
+  .stock { display: grid; gap: 0; }
+  .bin {
+    display: grid;
+    grid-template-columns: minmax(170px, 230px) minmax(0, 1fr) 70px;
+    gap: 18px; align-items: center;
+    padding: 14px 18px; border-bottom: 1px solid var(--line);
+  }
+  .bin:last-child { border-bottom: none; }
+  .bin .name { font: 700 13px "JetBrains Mono", monospace; }
+  .bin .desc { font-size: 13px; color: var(--ink-2); grid-column: 1 / 2; margin-top: -2px; }
+  .bin .meter {
+    height: 22px; border: 1px solid var(--ink); position: relative;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%);
+  }
+  .bin .meter i {
+    position: absolute; inset: 0 auto 0 0; width: var(--w);
+    background: repeating-linear-gradient(-45deg, var(--signal) 0 3px, transparent 3px 7px), var(--signal-soft);
+    border-right: 2px solid var(--signal);
+    transform-origin: left; transform: scaleX(1);
+  }
+  html.js .bin .meter i { transform: scaleX(0); transition: transform 1.1s cubic-bezier(.2,.7,.2,1) var(--d, 0s); }
+  html.js .stock.in .bin .meter i { transform: scaleX(1); }
+  .bin .qty {
+    font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-size: 30px; line-height: 1;
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .bin.empty .qty { color: var(--signal); }
+  .bin.empty .meter::after {
+    content: "EMPTY BIN"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    font: 700 10px/1 "JetBrains Mono", monospace; letter-spacing: .16em; color: var(--signal);
+  }
+  .bin-left { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+
+  /* ---------- 07 NCR cards ---------- */
+  .ncrs { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .ncr {
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column;
+  }
+  .ncr-top {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 14px; border-bottom: 1.5px solid var(--ink);
+    font: 700 11px/1 "JetBrains Mono", monospace; letter-spacing: .12em;
+  }
+  .sev { padding: 4px 7px; text-transform: uppercase; letter-spacing: .14em; font-size: 10px; }
+  .sev.major { background: var(--signal); color: var(--signal-ink); }
+  .sev.minor { border: 1px solid var(--signal); color: var(--signal); }
+  .sev.obs { border: 1px solid var(--ink-3); color: var(--ink-2); }
+  .ncr-body { padding: 14px 14px 16px; flex: 1; }
+  .ncr-body h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; line-height: 1.3; }
+  .ncr-body p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .ncr-foot {
+    border-top: 1px dashed var(--line); padding: 9px 14px;
+    font: 500 11px/1.4 "JetBrains Mono", monospace; color: var(--ink-3);
+  }
+  .ncr-foot b { color: var(--ink-2); font-weight: 500; }
+  .ncr.major { border-color: var(--signal); }
+  .ncr.major .ncr-top { border-bottom-color: var(--signal); background: var(--signal-soft); }
+
+  /* ---------- Footer ---------- */
+  footer {
+    margin-top: 88px; padding-top: 18px; border-top: 2px solid var(--ink);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    font: 500 11px/1.5 "JetBrains Mono", monospace; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase;
+  }
+
+  /* ---------- Reveal on load / scroll ---------- */
+  html.js .reveal { opacity: 0; transform: translateY(16px); }
+  html.js .reveal.in { animation: rise .75s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--i, 0) * 70ms); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    html.js .reveal, html.js .reveal.in { opacity: 1; transform: none; animation: none; }
+    html.js .schematic .wire, html.js .schematic.in .wire { stroke-dashoffset: 0; animation: none; }
+    html.js .schematic .wire.res { stroke-dasharray: 5 4; }
+    .schematic .packet { display: none; }
+    html.js .bin .meter i { transform: scaleX(1); transition: none; }
+    .station, .station:hover { transition: none; transform: none; }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding-top: 40px; gap: 28px; }
+    .op { grid-template-columns: 64px minmax(0, 1fr); }
+    .op-at { grid-column: 1 / -1; border-left: none; border-top: 1px dashed var(--line); padding: 12px 18px; }
+    .op-no { padding-left: 14px; }
+    .strip nav { display: none; }
+    .theme-btn { margin-left: auto; }
+  }
+  @media (max-width: 600px) {
+    .sec-no { font-size: 52px; }
+    h2 { font-size: 30px; }
+    .bin { grid-template-columns: minmax(0, 1fr) 56px; gap: 8px 14px; }
+    .bin .meter { grid-column: 1 / -1; grid-row: 2; }
+    .ncrs { grid-template-columns: 1fr; }
+    .subassy > div { border-right: none; border-bottom: 1px solid var(--line); }
+    .subassy > div:last-child { border-bottom: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="strip">
+  <div class="strip-inner">
+    <span>Dwg <b>FIMS-ARCH-001</b></span>
+    <span>Rev A</span>
+    <span>Sheet 1 / 1</span>
+    <span>Scale NTS</span>
+    <nav aria-label="Sections">
+      <a href="#s1">01 Schematic</a>
+      <a href="#s2">02 BOM</a>
+      <a href="#s3">03 Routing</a>
+      <a href="#s4">04 Stations</a>
+      <a href="#s5">05 Endpoints</a>
+      <a href="#s6">06 Stock</a>
+      <a href="#s7">07 NCR</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle paper or blueprint theme">Blueprint</button>
+  </div>
+</div>
+
+<main class="sheet">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <div>
+      <div class="kicker reveal" style="--i:0">System architecture &middot; general arrangement</div>
+      <h1 class="reveal" style="--i:1">Factory<br><span class="outline">Inventory</span><br>System<span class="dot">.</span></h1>
+      <p class="lede reveal" style="--i:2">A full-stack demo in three tiers: a <strong>Vue 3</strong> single-page app talks to a <strong>FastAPI</strong> service over JSON. There is <strong>no database</strong>. The API reads seven JSON files into memory at startup and filters them on every request.</p>
+    </div>
+
+    <div class="titleblock reveal" style="--i:3" role="table" aria-label="Drawing title block">
+      <div class="wide"><span class="k">Project</span><span class="v">factory-inventory-management</span></div>
+      <div><span class="k">Frontend</span><span class="v">Vue 3 + Vite &middot; :3000</span></div>
+      <div><span class="k">Backend</span><span class="v">FastAPI &middot; :8001</span></div>
+      <div><span class="k">Views</span><span class="big">7<small>/ 6 routed</small></span></div>
+      <div><span class="k">Endpoints</span><span class="big">13<small>GET</small></span></div>
+      <div><span class="k">Data files</span><span class="big">7<small>JSON</small></span></div>
+      <div><span class="k">Databases</span><span class="big zero">0</span></div>
+      <div><span class="k">Branch</span><span class="v mono" style="font-size:12px">new_features</span></div>
+      <div><span class="k">Drawn</span><span class="v mono" style="font-size:12px">2026-12-08</span></div>
+    </div>
+  </header>
+
+  <!-- ================= 01 SCHEMATIC ================= -->
+  <section id="s1">
+    <div class="sec-head reveal">
+      <div class="sec-no">01</div>
+      <h2>Schematic</h2>
+      <p>Three tiers, all running locally. The browser never touches the data files. Numbered balloons mark the six operations of the data flow in section 03.</p>
+    </div>
+
+    <div class="panel marks reveal">
+      <div class="schematic-scroll">
+        <svg class="schematic" id="schematic" viewBox="0 0 1060 470" role="img" aria-labelledby="schTitle schDesc">
+          <title id="schTitle">System schematic</title>
+          <desc id="schDesc">The Vue client on port 3000 sends HTTP GET requests through api.js to the FastAPI server on port 8001, which returns JSON. The server loads seven JSON files from server/data into memory once at startup via mock_data.py.</desc>
+          <defs>
+            <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="7" stroke-width="2"/>
+            </pattern>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path class="arrow" d="M0,0 L10,5 L0,10 z"/>
+            </marker>
+          </defs>
+
+          <!-- Dimension lines -->
+          <g>
+            <path class="dim" d="M20,22 V44 M310,22 V44 M20,33 H310"/>
+            <path class="dim" d="M385,22 V44 M675,22 V44 M385,33 H675"/>
+            <path class="dim" d="M750,22 V44 M1040,22 V44 M750,33 H1040"/>
+            <rect x="113" y="26" width="104" height="14" fill="var(--paper)"/>
+            <text class="dim-t" x="165" y="37" text-anchor="middle">BROWSER</text>
+            <rect x="460" y="26" width="140" height="14" fill="var(--paper)"/>
+            <text class="dim-t" x="530" y="37" text-anchor="middle">PYTHON PROCESS</text>
+            <rect x="835" y="26" width="120" height="14" fill="var(--paper)"/>
+            <text class="dim-t" x="895" y="37" text-anchor="middle">FILESYSTEM</text>
+          </g>
+
+          <!-- ===== Tier A: Client ===== -->
+          <g>
+            <rect class="frame" x="20" y="60" width="290" height="380"/>
+            <rect class="head" x="20" y="60" width="290" height="40"/>
+            <text class="head-t" x="34" y="88">Client</text>
+            <text class="port" x="296" y="86" text-anchor="end">:3000</text>
+
+            <rect class="blk" x="40" y="118" width="250" height="68"/>
+            <text class="blk-k" x="52" y="136">VIEWS &#183; vue-router</text>
+            <text class="blk-v" x="52" y="156">Dashboard, Inventory, Orders,</text>
+            <text class="blk-v" x="52" y="174">Spending, Demand, Reports</text>
+
+            <rect class="blk" x="40" y="200" width="250" height="68"/>
+            <text class="blk-k" x="52" y="218">SHARED STATE &#183; composables</text>
+            <text class="blk-v" x="52" y="238">FilterBar &#8594; useFilters</text>
+            <text class="blk-m" x="52" y="256">useI18n &#183; useAuth</text>
+
+            <rect class="blk" x="40" y="282" width="250" height="68"/>
+            <rect class="hatch-fill" x="40" y="282" width="6" height="68"/>
+            <text class="blk-k" x="56" y="300">TRANSPORT</text>
+            <text class="blk-v" x="56" y="320">src/api.js</text>
+            <text class="blk-m" x="56" y="338">axios &#183; base :8001/api</text>
+
+            <text class="note" x="40" y="376">Vite dev server, hot reload</text>
+            <text class="note" x="40" y="394">Custom SVG charts, no chart lib</text>
+            <text class="note" x="40" y="412">EN / JA &#183; USD / JPY</text>
+          </g>
+
+          <!-- ===== Tier B: API ===== -->
+          <g>
+            <rect class="frame" x="385" y="60" width="290" height="380"/>
+            <rect class="head" x="385" y="60" width="290" height="40"/>
+            <text class="head-t" x="399" y="88">API Server</text>
+            <text class="port" x="661" y="86" text-anchor="end">:8001</text>
+
+            <rect class="blk" x="405" y="118" width="250" height="68"/>
+            <text class="blk-k" x="417" y="136">ROUTES &#183; main.py</text>
+            <text class="blk-v" x="417" y="156">13 GET endpoints</text>
+            <text class="blk-m" x="417" y="174">/api/inventory, /orders, ...</text>
+
+            <rect class="blk" x="405" y="200" width="250" height="68"/>
+            <text class="blk-k" x="417" y="218">FILTER &#183; in memory</text>
+            <text class="blk-v" x="417" y="238">apply_filters()</text>
+            <text class="blk-m" x="417" y="256">filter_by_month()  Q1..Q4</text>
+
+            <rect class="blk" x="405" y="282" width="250" height="68"/>
+            <text class="blk-k" x="417" y="300">VALIDATE</text>
+            <text class="blk-v" x="417" y="320">Pydantic response_model</text>
+            <text class="blk-m" x="417" y="338">InventoryItem, Order, ...</text>
+
+            <text class="note" x="405" y="376">uvicorn ASGI &#183; OpenAPI at /docs</text>
+            <text class="note" x="405" y="394">CORS: allow_origins = *</text>
+            <text class="note" x="405" y="412">Read-only: no POST / PATCH routes</text>
+          </g>
+
+          <!-- ===== Tier C: Data ===== -->
+          <g>
+            <rect class="frame" x="750" y="60" width="290" height="380"/>
+            <rect class="head" x="750" y="60" width="290" height="40"/>
+            <text class="head-t" x="764" y="88">Data</text>
+            <text class="port" x="1026" y="86" text-anchor="end">JSON</text>
+
+            <rect class="blk" x="770" y="118" width="250" height="52"/>
+            <text class="blk-k" x="782" y="136">LOADER</text>
+            <text class="blk-v" x="782" y="156">mock_data.py</text>
+
+            <text class="blk-k" x="770" y="194">server/data/</text>
+            <!-- file rows: bar width = records / 250 * 90 -->
+            <g>
+              <rect class="file" x="770" y="202" width="250" height="20"/>
+              <rect class="file-bar" x="900" y="208" width="90" height="8"/>
+              <text class="file-t" x="778" y="216">orders</text><text class="file-n" x="1014" y="216">250</text>
+              <rect class="file" x="770" y="226" width="250" height="20"/>
+              <rect class="file-bar" x="900" y="232" width="20.2" height="8"/>
+              <text class="file-t" x="778" y="240">transactions</text><text class="file-n" x="1014" y="240">56</text>
+              <rect class="file" x="770" y="250" width="250" height="20"/>
+              <rect class="file-bar" x="900" y="256" width="11.5" height="8"/>
+              <text class="file-t" x="778" y="264">inventory</text><text class="file-n" x="1014" y="264">32</text>
+              <rect class="file" x="770" y="274" width="250" height="20"/>
+              <rect class="file-bar" x="900" y="280" width="3.3" height="8"/>
+              <text class="file-t" x="778" y="288">demand_forecasts</text><text class="file-n" x="1014" y="288">9</text>
+              <rect class="file" x="770" y="298" width="250" height="20"/>
+              <rect class="file-bar" x="900" y="304" width="1.5" height="8"/>
+              <text class="file-t" x="778" y="312">backlog_items</text><text class="file-n" x="1014" y="312">4</text>
+              <rect class="file" x="770" y="322" width="250" height="20"/>
+              <rect class="file-bar" x="900" y="328" width="1.2" height="8"/>
+              <text class="file-t" x="778" y="336">spending</text><text class="file-n" x="1014" y="336">3</text>
+              <rect class="file" x="770" y="346" width="250" height="20"/>
+              <text class="file-t" x="778" y="360">purchase_orders</text><text class="file-n" x="1014" y="360" style="fill:var(--signal)">0</text>
+            </g>
+
+            <text class="note" x="770" y="394">Loaded once at import</text>
+            <text class="note" x="770" y="412">Edit file &#8594; restart server</text>
+          </g>
+
+          <!-- ===== Wires ===== -->
+          <!-- request: api.js -> routes -->
+          <path id="wReq" class="wire w1" pathLength="1" d="M290,306 H340 V142 H403" marker-end="url(#arr)"/>
+          <!-- response: routes -> api.js -->
+          <path id="wRes" class="wire res w2" pathLength="1" d="M405,164 H358 V326 H292" marker-end="url(#arr)"/>
+          <!-- load: loader -> filter -->
+          <path id="wLoad" class="wire w3" pathLength="1" d="M770,144 H712 V234 H657" marker-end="url(#arr)"/>
+
+          <text class="wire-t" x="347" y="112" text-anchor="middle">GET</text>
+          <text class="wire-t" x="347" y="356" text-anchor="middle">JSON</text>
+          <text class="wire-t" x="712" y="262" text-anchor="middle">LOAD</text>
+
+          <!-- Packets -->
+          <rect class="packet" x="-4" y="-4" width="8" height="8">
+            <animateMotion dur="2.6s" repeatCount="indefinite" begin="1.4s" rotate="auto"><mpath href="#wReq"/></animateMotion>
+          </rect>
+          <rect class="packet" x="-4" y="-4" width="8" height="8">
+            <animateMotion dur="2.6s" repeatCount="indefinite" begin="2.7s" rotate="auto"><mpath href="#wRes"/></animateMotion>
+          </rect>
+          <rect class="packet" x="-3" y="-3" width="6" height="6" style="opacity:.6">
+            <animateMotion dur="5.2s" repeatCount="indefinite" begin="1.6s"><mpath href="#wLoad"/></animateMotion>
+          </rect>
+
+          <!-- Balloons (match section 03 operations) -->
+          <g class="balloon"><circle cx="290" cy="200" r="11"/><text x="290" y="200">1</text></g>
+          <g class="balloon"><circle cx="290" cy="118" r="11"/><text x="290" y="118">2</text></g>
+          <g class="balloon"><circle cx="290" cy="282" r="11"/><text x="290" y="282">3</text></g>
+          <g class="balloon"><circle cx="655" cy="200" r="11"/><text x="655" y="200">4</text></g>
+          <g class="balloon"><circle cx="655" cy="282" r="11"/><text x="655" y="282">5</text></g>
+          <g class="balloon"><circle cx="40" cy="118" r="11"/><text x="40" y="118">6</text></g>
+        </svg>
+      </div>
+      <div class="legend">
+        <span><i class="lg-solid"></i>Request / load</span>
+        <span><i class="lg-dash"></i>JSON response</span>
+        <span><i class="lg-pkt"></i>Data in transit</span>
+        <span><i class="lg-bal"></i>Operation number, see 03</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 BOM ================= -->
+  <section id="s2">
+    <div class="sec-head reveal">
+      <div class="sec-no">02</div>
+      <h2>Bill of materials <span class="sec-tag">Tech stack</span></h2>
+      <p>Deliberately small: three runtime packages on each side, plus build and test tooling.</p>
+    </div>
+
+    <div class="panel reveal table-scroll">
+      <table>
+        <thead><tr><th>Item</th><th>Part</th><th>Version</th><th>Function</th><th>Declared in</th></tr></thead>
+        <tbody>
+          <tr class="group"><td colspan="5">Assembly A &middot; Client</td></tr>
+          <tr><td class="itemno">A-01</td><td class="part">Vue 3</td><td class="ver">^3.4.21</td><td class="muted">Components, Composition API, reactivity</td><td><code>client/package.json</code></td></tr>
+          <tr><td class="itemno">A-02</td><td class="part">Vue Router</td><td class="ver">^4.3.0</td><td class="muted">Six client-side routes, HTML5 history</td><td><code>client/src/main.js</code></td></tr>
+          <tr><td class="itemno">A-03</td><td class="part">axios</td><td class="ver">^1.6.7</td><td class="muted">HTTP calls to the API</td><td><code>client/src/api.js</code></td></tr>
+          <tr><td class="itemno">A-04</td><td class="part">Vite</td><td class="ver">^8.0.0</td><td class="muted">Dev server on :3000, hot reload, build</td><td><code>client/vite.config.js</code></td></tr>
+          <tr><td class="itemno">A-05</td><td class="part">@vitejs/plugin-vue</td><td class="ver">^6.0.0</td><td class="muted">Compiles single-file .vue components</td><td><code>client/package.json</code></td></tr>
+          <tr><td class="itemno">A-06</td><td class="part">Custom SVG + CSS Grid</td><td class="ver">&mdash;</td><td class="muted">Charts and layout, no chart library</td><td><code>client/src/views/</code></td></tr>
+          <tr><td class="itemno">A-07</td><td class="part">Home-grown i18n</td><td class="ver">&mdash;</td><td class="muted">English / Japanese, USD / JPY</td><td><code>client/src/locales/</code></td></tr>
+          <tr class="group"><td colspan="5">Assembly B &middot; Server</td></tr>
+          <tr><td class="itemno">B-01</td><td class="part">FastAPI</td><td class="ver">0.165.2</td><td class="muted">Routing, query params, OpenAPI docs</td><td><code>server/pyproject.toml</code></td></tr>
+          <tr><td class="itemno">B-02</td><td class="part">uvicorn</td><td class="ver">0.56.0</td><td class="muted">ASGI server on :8001</td><td><code>server/main.py</code></td></tr>
+          <tr><td class="itemno">B-03</td><td class="part">Pydantic</td><td class="ver">&ge;2.5</td><td class="muted">Response models and validation</td><td><code>server/main.py</code></td></tr>
+          <tr><td class="itemno">B-04</td><td class="part">uv</td><td class="ver">&mdash;</td><td class="muted">Virtualenv in server/.venv, lockfile</td><td><code>server/uv.lock</code></td></tr>
+          <tr class="group"><td colspan="5">Assembly C &middot; Quality</td></tr>
+          <tr><td class="itemno">C-01</td><td class="part">pytest + TestClient</td><td class="ver">&ge;8.0</td><td class="muted">Backend endpoint tests</td><td><code>tests/backend/</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 03 ROUTING SHEET ================= -->
+  <section id="s3">
+    <div class="sec-head reveal">
+      <div class="sec-no">03</div>
+      <h2>Routing sheet <span class="sec-tag">Data flow</span></h2>
+      <p>The sequence of operations when a user changes a filter on the Dashboard, Inventory or Orders page.</p>
+    </div>
+
+    <div class="panel reveal ops">
+      <div class="op">
+        <div class="op-no"><span class="code">OP-10</span><span class="bal">1</span></div>
+        <div class="op-body"><h3>User picks a filter</h3><p>Time period, warehouse, category or order status in the filter bar. The value is written to a module-level ref, so every view shares the same filter state.</p></div>
+        <div class="op-at"><span class="k">Station</span><b>FilterBar.vue</b><br>useFilters.js</div>
+      </div>
+      <div class="op">
+        <div class="op-no"><span class="code">OP-20</span><span class="bal">2</span></div>
+        <div class="op-body"><h3>The view reacts</h3><p>Each view watches the filter refs. On change it calls <code>getCurrentFilters()</code>, which renames fields for the API: location becomes <code>warehouse</code>, period becomes <code>month</code>.</p></div>
+        <div class="op-at"><span class="k">Station</span><b>views/*.vue</b><br>watch([...])</div>
+      </div>
+      <div class="op">
+        <div class="op-no"><span class="code">OP-30</span><span class="bal">3</span></div>
+        <div class="op-body"><h3>The request is built</h3><p>Values of <code>"all"</code> are dropped; the rest become query params, e.g. <code>/api/orders?warehouse=Tokyo&amp;month=Q3-2025</code>.</p></div>
+        <div class="op-at"><span class="k">Station</span><b>api.js</b><br>URLSearchParams + axios</div>
+      </div>
+      <div class="op">
+        <div class="op-no"><span class="code">OP-40</span><span class="bal">4</span></div>
+        <div class="op-body"><h3>The server filters in memory</h3><p><code>apply_filters()</code> matches warehouse, category and status. <code>filter_by_month()</code> expands a quarter into its three months and matches <code>order_date</code>. Inventory has no date, so it ignores the period.</p></div>
+        <div class="op-at"><span class="k">Station</span><b>main.py</b><br>Python list comprehensions</div>
+      </div>
+      <div class="op">
+        <div class="op-no"><span class="code">OP-50</span><span class="bal">5</span></div>
+        <div class="op-body"><h3>The response is validated</h3><p>List endpoints declare a <code>response_model</code> such as <code>List[Order]</code>, so the JSON shape is checked on the way out.</p></div>
+        <div class="op-at"><span class="k">Station</span><b>Pydantic</b><br>BaseModel classes</div>
+      </div>
+      <div class="op">
+        <div class="op-no"><span class="code">OP-60</span><span class="bal">6</span></div>
+        <div class="op-body"><h3>Raw data stored, the rest derived</h3><p>Responses land in refs like <code>allOrders</code> and <code>inventoryItems</code>. KPIs, chart series and tables are computed properties that update on their own.</p></div>
+        <div class="op-at"><span class="k">Station</span><b>views/*.vue</b><br>ref() &#8594; computed()</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04 STATIONS ================= -->
+  <section id="s4">
+    <div class="sec-head reveal">
+      <div class="sec-no">04</div>
+      <h2>Stations <span class="sec-tag">Frontend</span></h2>
+      <p>One card per page in <code>client/src/views/</code>. The switch shows where the global filters are applied: on the server, in the browser, or not at all.</p>
+    </div>
+
+    <div class="stations">
+      <div class="station reveal" style="--i:0">
+        <div class="path">/</div><div class="file">Dashboard.vue</div>
+        <div class="calls"><code>dashboard/summary</code> <code>orders</code> <code>inventory</code> <code>backlog</code></div>
+        <div class="filt">All four filters</div>
+        <div class="mode"><span class="on">Server</span><span>Browser</span><span>None</span></div>
+      </div>
+      <div class="station reveal" style="--i:1">
+        <div class="path">/inventory</div><div class="file">Inventory.vue</div>
+        <div class="calls"><code>inventory</code></div>
+        <div class="filt">Warehouse, category</div>
+        <div class="mode"><span class="on">Server</span><span>Browser</span><span>None</span></div>
+      </div>
+      <div class="station reveal" style="--i:2">
+        <div class="path">/orders</div><div class="file">Orders.vue</div>
+        <div class="calls"><code>orders</code></div>
+        <div class="filt">All four filters</div>
+        <div class="mode"><span class="on">Server</span><span>Browser</span><span>None</span></div>
+      </div>
+      <div class="station reveal" style="--i:3">
+        <div class="path">/spending</div><div class="file">Spending.vue</div>
+        <div class="calls"><code>spending/*</code></div>
+        <div class="filt">Period only</div>
+        <div class="mode"><span>Server</span><span class="on sig">Browser</span><span>None</span></div>
+      </div>
+      <div class="station reveal" style="--i:4">
+        <div class="path">/demand</div><div class="file">Demand.vue</div>
+        <div class="calls"><code>demand</code></div>
+        <div class="filt">Warehouse, category</div>
+        <div class="mode"><span>Server</span><span class="on sig">Browser</span><span>None</span></div>
+      </div>
+      <div class="station reveal" style="--i:5">
+        <div class="path">/reports</div><div class="file">Reports.vue</div>
+        <div class="calls"><code>reports/*</code> via direct axios</div>
+        <div class="filt">Ignores filters</div>
+        <div class="mode"><span>Server</span><span>Browser</span><span class="on">None</span></div>
+      </div>
+      <div class="station off reveal" style="--i:6">
+        <div class="path dim">no route</div><div class="file">Backlog.vue</div>
+        <div class="calls"><code>backlog</code></div>
+        <div class="filt">Warehouse, category</div>
+        <div class="mode"><span>Server</span><span class="on sig">Browser</span><span>None</span></div>
+      </div>
+    </div>
+
+    <div class="panel subassy reveal">
+      <div>
+        <h3>Composables</h3>
+        <ul>
+          <li><code>useFilters</code><span>shared filter state</span></li>
+          <li><code>useI18n</code><span>locale + currency, localStorage</span></li>
+          <li><code>useAuth</code><span>mock user and tasks</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Components</h3>
+        <ul>
+          <li>FilterBar<span>four global filters</span></li>
+          <li>Detail modals<span>inventory, product, backlog, cost</span></li>
+          <li>Profile + Tasks<span>user area</span></li>
+          <li>LanguageSwitcher<span>EN / JA</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Shell &amp; utilities</h3>
+        <ul>
+          <li><code>App.vue</code><span>nav, layout, global styles</span></li>
+          <li><code>utils/currency.js</code><span>USD / JPY formatting</span></li>
+          <li><code>locales/*.js</code><span>string tables</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 05 ENDPOINTS ================= -->
+  <section id="s5">
+    <div class="sec-head reveal">
+      <div class="sec-no">05</div>
+      <h2>Endpoint register <span class="sec-tag">Backend API</span></h2>
+      <p>Every route is a read-only GET in <code>server/main.py</code>. Try them live at <code>localhost:8001/docs</code>.</p>
+    </div>
+
+    <div class="panel reveal table-scroll">
+      <table>
+        <thead><tr><th>Verb</th><th>Path</th><th>Returns</th><th>Logic</th><th>Filters</th></tr></thead>
+        <tbody>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/inventory</code></td><td class="muted">Inventory items</td><td class="kind">filtered</td><td><span class="chip on">warehouse</span><span class="chip on">category</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/inventory/{id}</code></td><td class="muted">One item, or 404</td><td class="kind">lookup</td><td><span class="none">&mdash;</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/orders</code></td><td class="muted">Customer orders</td><td class="kind">filtered</td><td><span class="chip on">warehouse</span><span class="chip on">category</span><span class="chip on">status</span><span class="chip on">month</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/orders/{id}</code></td><td class="muted">One order, or 404</td><td class="kind">lookup</td><td><span class="none">&mdash;</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/dashboard/summary</code></td><td class="muted">Inventory value, low stock, pending orders, backlog count, order value</td><td class="kind">computed</td><td><span class="chip on">warehouse</span><span class="chip on">category</span><span class="chip on">status</span><span class="chip on">month</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/demand</code></td><td class="muted">Demand forecasts</td><td class="kind">pass-through</td><td><span class="none">&mdash;</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/backlog</code></td><td class="muted">Backlog items + <code>has_purchase_order</code></td><td class="kind">enriched</td><td><span class="none">&mdash;</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/spending/summary</code></td><td class="muted">Spending totals</td><td class="kind">pass-through</td><td><span class="none">&mdash;</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/spending/monthly</code></td><td class="muted">Spending by month</td><td class="kind">pass-through</td><td><span class="none">&mdash;</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/spending/categories</code></td><td class="muted">Spending by category</td><td class="kind">pass-through</td><td><span class="none">&mdash;</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/spending/transactions</code></td><td class="muted">Recent transactions</td><td class="kind">pass-through</td><td><span class="none">&mdash;</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/reports/quarterly</code></td><td class="muted">Orders, revenue, fulfillment rate per quarter</td><td class="kind">computed</td><td><span class="none">&mdash;</span></td></tr>
+          <tr><td><span class="verb">GET</span></td><td class="path-cell"><code>/api/reports/monthly-trends</code></td><td class="muted">Month-over-month order trends</td><td class="kind">computed</td><td><span class="none">&mdash;</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 06 STOCK ================= -->
+  <section id="s6">
+    <div class="sec-head reveal">
+      <div class="sec-no">06</div>
+      <h2>Stock sheet <span class="sec-tag">Data</span></h2>
+      <p>Records per file in <code>server/data/</code>, loaded by <code>mock_data.py</code> at startup. Nothing is written back; editing a file needs a server restart.</p>
+    </div>
+
+    <div class="panel reveal stock" id="stock">
+      <div class="bin"><div class="bin-left"><span class="name">orders.json</span><span class="desc">Orders, line items, status, dates, warehouse</span></div><div class="meter"><i style="--w:100%;--d:0s"></i></div><div class="qty">250</div></div>
+      <div class="bin"><div class="bin-left"><span class="name">transactions.json</span><span class="desc">Recent spending transactions</span></div><div class="meter"><i style="--w:22.4%;--d:.08s"></i></div><div class="qty">56</div></div>
+      <div class="bin"><div class="bin-left"><span class="name">inventory.json</span><span class="desc">SKUs, on-hand qty, reorder point, unit cost</span></div><div class="meter"><i style="--w:12.8%;--d:.16s"></i></div><div class="qty">32</div></div>
+      <div class="bin"><div class="bin-left"><span class="name">demand_forecasts.json</span><span class="desc">Current vs forecast demand per SKU</span></div><div class="meter"><i style="--w:3.6%;--d:.24s"></i></div><div class="qty">9</div></div>
+      <div class="bin"><div class="bin-left"><span class="name">backlog_items.json</span><span class="desc">Shortfalls, days delayed, priority</span></div><div class="meter"><i style="--w:1.6%;--d:.32s"></i></div><div class="qty">4</div></div>
+      <div class="bin"><div class="bin-left"><span class="name">spending.json</span><span class="desc">Three blocks: summary, monthly, category</span></div><div class="meter"><i style="--w:1.2%;--d:.4s"></i></div><div class="qty">3</div></div>
+      <div class="bin empty"><div class="bin-left"><span class="name">purchase_orders.json</span><span class="desc">Purchase orders linked to backlog items</span></div><div class="meter"><i style="--w:0%"></i></div><div class="qty">0</div></div>
+    </div>
+  </section>
+
+  <!-- ================= 07 NCR ================= -->
+  <section id="s7">
+    <div class="sec-head reveal">
+      <div class="sec-no">07</div>
+      <h2>Non-conformance <span class="sec-tag">Observations</span></h2>
+      <p>Defects and inconsistencies found while reading the code. Worth knowing before you change anything.</p>
+    </div>
+
+    <div class="ncrs">
+      <article class="ncr major reveal" style="--i:0">
+        <div class="ncr-top"><span>NCR-001</span><span class="sev major">Major</span></div>
+        <div class="ncr-body"><h3>Tasks endpoints are missing on the server</h3><p><code>App.vue</code> calls GET, POST, PATCH and DELETE on <code>/api/tasks</code>, but no such route exists. Calls fail with 404, the error goes to the console, and the UI falls back to hard-coded tasks. Added tasks are never saved.</p></div>
+        <div class="ncr-foot"><b>At</b> client/src/App.vue &middot; server/main.py</div>
+      </article>
+      <article class="ncr reveal" style="--i:1">
+        <div class="ncr-top"><span>NCR-002</span><span class="sev minor">Minor</span></div>
+        <div class="ncr-body"><h3>Purchase orders are half-built</h3><p><code>api.js</code> has <code>createPurchaseOrder</code> and <code>getPurchaseOrderByBacklogItem</code>, and the server has the Pydantic models, but there is no route, no component calls them, and the data file is empty.</p></div>
+        <div class="ncr-foot"><b>At</b> client/src/api.js &middot; server/main.py</div>
+      </article>
+      <article class="ncr reveal" style="--i:2">
+        <div class="ncr-top"><span>NCR-003</span><span class="sev minor">Minor</span></div>
+        <div class="ncr-body"><h3>Backlog page cannot be reached</h3><p><code>Backlog.vue</code> exists but is not registered in the router, so backlog data shows up only on the Dashboard.</p></div>
+        <div class="ncr-foot"><b>At</b> client/src/main.js</div>
+      </article>
+      <article class="ncr reveal" style="--i:3">
+        <div class="ncr-top"><span>NCR-004</span><span class="sev minor">Minor</span></div>
+        <div class="ncr-body"><h3>Filtering happens in two places</h3><p>Inventory, Orders and Dashboard filter on the server. Demand, Spending and Backlog download everything and filter in the browser. A change to filter logic may be needed on both sides.</p></div>
+        <div class="ncr-foot"><b>At</b> server/main.py &middot; views/Demand, Spending, Backlog</div>
+      </article>
+      <article class="ncr reveal" style="--i:4">
+        <div class="ncr-top"><span>NCR-005</span><span class="sev obs">Obs</span></div>
+        <div class="ncr-body"><h3>Backlog count ignores filters</h3><p>In <code>/api/dashboard/summary</code>, <code>total_backlog_items</code> is always the full count, whatever warehouse, category or period is selected.</p></div>
+        <div class="ncr-foot"><b>At</b> server/main.py &middot; get_dashboard_summary</div>
+      </article>
+      <article class="ncr reveal" style="--i:5">
+        <div class="ncr-top"><span>NCR-006</span><span class="sev obs">Obs</span></div>
+        <div class="ncr-body"><h3>API address hard-coded twice</h3><p><code>Reports.vue</code> bypasses <code>api.js</code> and calls <code>localhost:8001</code> directly. Pointing the app at another host means editing two files.</p></div>
+        <div class="ncr-foot"><b>At</b> client/src/views/Reports.vue &middot; api.js</div>
+      </article>
+      <article class="ncr reveal" style="--i:6">
+        <div class="ncr-top"><span>NCR-007</span><span class="sev obs">Obs</span></div>
+        <div class="ncr-body"><h3>Open CORS policy</h3><p>The API accepts requests from any origin. Fine for a local demo; it would need tightening before any real deployment.</p></div>
+        <div class="ncr-foot"><b>At</b> server/main.py &middot; CORSMiddleware</div>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    <span>Drawn from source: client/src &middot; server/main.py &middot; server/mock_data.py &middot; server/data</span>
+    <span>FIMS-ARCH-001 &middot; Rev A</span>
+  </footer>
+</main>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+
+    // Theme toggle: paper (light) <-> blueprint (dark). Resolves the current
+    // effective theme from the attribute first, then from the OS preference.
+    var btn = document.getElementById('themeBtn');
+    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    function effective() {
+      var t = root.getAttribute('data-theme');
+      if (t) return t;
+      return mq && mq.matches ? 'dark' : 'light';
+    }
+    function label() { btn.textContent = effective() === 'dark' ? 'Paper' : 'Blueprint'; }
+    btn.addEventListener('click', function () {
+      var next = effective() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('arch-theme', next); } catch (e) {}
+      label();
+    });
+    if (mq && mq.addEventListener) mq.addEventListener('change', label);
+    label();
+
+    // Reveal on scroll. Without IntersectionObserver, show everything at once.
+    var targets = document.querySelectorAll('.reveal, .schematic, .stock');
+    function show(el) { el.classList.add('in'); }
+    if (!('IntersectionObserver' in window)) { targets.forEach(show); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { show(e.target); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    targets.forEach(function (el) { io.observe(el); });
+  })();
+</script>
+</body>
+</html>

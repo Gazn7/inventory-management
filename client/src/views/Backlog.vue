@@ -7,7 +7,7 @@
 
     <div v-if="loading" class="loading">Loading backlog...</div>
     <div v-else-if="error" class="error">{{ error }}</div>
-    <div v-else>
+    <div v-else class="page-sections">
       <div class="stats-grid">
         <div class="stat-card danger">
           <div class="stat-label">High Priority</div>
@@ -29,41 +29,49 @@
 
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">Backlog Items</h3>
+          <div class="card-heading">
+            <h3 class="card-title">
+              Backlog Items
+              <span class="count-pill">{{ backlogItems.length }}</span>
+            </h3>
+          </div>
         </div>
-        <div v-if="backlogItems.length === 0" style="padding: 3rem; text-align: center;">
-          <p style="font-size: 1.125rem; color: #10b981; font-weight: 600;">
-            ✓ No backlog items - all orders can be fulfilled!
-          </p>
+        <div v-if="backlogItems.length === 0" class="empty-state all-clear">
+          <svg class="all-clear-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8 12.5l2.5 2.5L16 9.5" />
+          </svg>
+          <p>No backlog items - all orders can be fulfilled!</p>
         </div>
         <div v-else class="table-container">
-          <table>
+          <table class="backlog-table">
             <thead>
               <tr>
                 <th>Order ID</th>
                 <th>SKU</th>
                 <th>Item Name</th>
-                <th>Quantity Needed</th>
-                <th>Quantity Available</th>
+                <th class="num">Quantity Needed</th>
+                <th class="num">Quantity Available</th>
                 <th>Shortage</th>
-                <th>Days Delayed</th>
+                <th class="num">Days Delayed</th>
                 <th>Priority</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="item in backlogItems" :key="item.id">
-                <td><strong>{{ item.order_id }}</strong></td>
-                <td><strong>{{ item.item_sku }}</strong></td>
-                <td>{{ item.item_name }}</td>
-                <td>{{ item.quantity_needed }}</td>
-                <td>{{ item.quantity_available }}</td>
+                <td class="cell-code">{{ item.order_id }}</td>
+                <td class="cell-code">{{ item.item_sku }}</td>
+                <td class="cell-name">{{ item.item_name }}</td>
+                <td class="num strong">{{ item.quantity_needed }}</td>
+                <td class="num muted">{{ item.quantity_available }}</td>
                 <td>
                   <span class="badge danger">
-                    {{ item.quantity_needed - item.quantity_available }} units short
+                    <span class="mono">{{ item.quantity_needed - item.quantity_available }}</span> units short
                   </span>
                 </td>
-                <td>
-                  <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b' }">
+                <td class="num">
+                  <!-- More than a week late is critical (danger); otherwise a warning -->
+                  <span :class="['delay', item.days_delayed > 7 ? 'danger' : 'warning']">
                     {{ item.days_delayed }} days
                   </span>
                 </td>
@@ -150,3 +158,105 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* Card, table, badge, stat-card and state styles come from the global
+   classes in App.vue; only view-specific pieces live here. */
+
+/* Consistent 24px vertical rhythm between KPI row and cards */
+.page-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.page-sections > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.card-heading .card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.count-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--neutral-soft);
+  border: 1px solid var(--neutral-border);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Empty state: positive "all clear" message */
+.all-clear {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.all-clear-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--success);
+}
+
+.all-clear p {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--success);
+}
+
+/* Table cells */
+.backlog-table {
+  min-width: 900px;
+}
+
+.cell-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.cell-name {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.num.strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.num.muted {
+  color: var(--text-3);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.delay {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.delay.danger { color: var(--danger); }
+.delay.warning { color: var(--warning); }
+</style>

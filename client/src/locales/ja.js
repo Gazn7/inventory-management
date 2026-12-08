@@ -6,8 +6,16 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '補充発注',
     companyName: '触媒コンポーネンツ',
-    subtitle: '在庫管理システム'
+    subtitle: '在庫管理システム',
+    reports: 'レポート',
+    workspace: 'ワークスペース',
+    collapse: '折りたたむ',
+    expand: 'サイドバーを展開',
+    openMenu: 'ナビゲーションを開く',
+    closeMenu: 'ナビゲーションを閉じる',
+    mainNavigation: 'メインナビゲーション'
   },
 
   // Dashboard
@@ -112,6 +120,13 @@ export default {
     onTimeDelivery: '定時配達',
     itemsCount: '{count}件',
     quantity: '数量',
+    submittedOrders: '発注済みの注文',
+    submittedOrdersDescription: '補充発注タブから送信された発注',
+    noSubmittedOrders: '送信された補充発注はまだありません。',
+    submittedDate: '発注日',
+    totalCost: '合計費用',
+    leadTime: 'リードタイム',
+    leadTimeDays: '{days}日',
     table: {
       orderNumber: '注文番号',
       orderId: '注文ID',
@@ -126,6 +141,38 @@ export default {
       status: 'ステータス',
       expectedDelivery: '予定配達日',
       actualDelivery: '実際の配達日'
+    }
+  },
+
+  restocking: {
+    title: '補充発注',
+    description: '予算を設定し、需要予測で優先度の高い品目を補充します',
+    budget: '利用可能な予算',
+    budgetHint: 'スライダーを動かすか金額を入力してください',
+    recommendedTotal: '推奨合計',
+    remaining: '残りの予算',
+    leadTime: '納品リードタイム',
+    leadTimeDays: '{days}日',
+    recommendations: '推奨品目',
+    itemsCount: '{count}件',
+    noRecommendations: '予算が少なすぎて補充できる品目がありません。予算を増やしてください。',
+    nothingToRestock: '現在の需要ですべての予測をカバーしています。補充は不要です。',
+    partial: '一部',
+    placeOrder: '発注する',
+    placing: '発注中...',
+    orderPlaced: '注文 {number} を発注しました。{days}日後に納品予定です。',
+    viewOrders: '注文で確認',
+    orderFailed: '発注できませんでした。もう一度お試しください。',
+    loadFailed: '需要予測の読み込みに失敗しました',
+    table: {
+      sku: 'SKU',
+      itemName: '品目',
+      trend: 'トレンド',
+      gap: '需要ギャップ',
+      quantity: '発注数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム'
     }
   },
 
@@ -195,7 +242,9 @@ export default {
     category: 'カテゴリ',
     orderStatus: '注文ステータス',
     all: 'すべて',
-    allMonths: 'すべての月'
+    allMonths: 'すべての月',
+    reset: 'リセット',
+    resetAll: 'すべてのフィルターをリセット'
   },
 
   // Statuses
@@ -204,6 +253,7 @@ export default {
     shipped: '出荷済み',
     processing: '処理中',
     backordered: 'バックオーダー',
+    submitted: '発注済み',
     inStock: '在庫あり',
     lowStock: '在庫僅少',
     adequate: '適量'
