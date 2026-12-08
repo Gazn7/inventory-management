@@ -36,6 +36,21 @@ class TestDemandEndpoints:
         for forecast in data:
             assert forecast["trend"].lower() in valid_trends
 
+    def test_demand_forecast_restock_fields_types(self, client):
+        """Test that forecasts carry the unit cost and lead time used for restocking."""
+        response = client.get("/api/demand")
+        data = response.json()
+        assert len(data) > 0
+
+        for forecast in data:
+            assert isinstance(forecast["unit_cost"], (int, float))
+            assert isinstance(forecast["lead_time_days"], int)
+            assert forecast["unit_cost"] > 0
+            assert forecast["lead_time_days"] > 0
+            # The Restocking UI prices in integer cents; a cost with more than
+            # 2 decimals would make its totals disagree with the server's.
+            assert abs(forecast["unit_cost"] * 100 - round(forecast["unit_cost"] * 100)) < 1e-9
+
     def test_demand_forecast_values(self, client):
         """Test that demand forecast values are non-negative."""
         response = client.get("/api/demand")

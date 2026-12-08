@@ -1,8 +1,10 @@
+from datetime import datetime, timedelta
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
-from pydantic import BaseModel
-from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
+from pydantic import BaseModel, Field
+import mock_data
+from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, restocking_orders
 
 app = FastAPI(title="Factory Inventory Management System")
 
@@ -89,6 +91,8 @@ class DemandForecast(BaseModel):
     forecasted_demand: int
     trend: str
     period: str
+    unit_cost: float
+    lead_time_days: int
 
 class BacklogItem(BaseModel):
     id: str
@@ -119,6 +123,33 @@ class CreatePurchaseOrderRequest(BaseModel):
     unit_cost: float
     expected_delivery_date: str
     notes: Optional[str] = None
+
+class RestockItemRequest(BaseModel):
+    sku: str
+    quantity: int = Field(gt=0)
+
+class CreateRestockingOrderRequest(BaseModel):
+    budget: float = Field(ge=0)
+    items: List[RestockItemRequest] = Field(min_length=1)
+
+class RestockingOrderItem(BaseModel):
+    sku: str
+    name: str
+    quantity: int
+    unit_cost: float
+    line_total: float
+    lead_time_days: int
+
+class RestockingOrder(BaseModel):
+    id: str
+    order_number: str
+    items: List[RestockingOrderItem]
+    total_cost: float
+    budget: float
+    status: str
+    submitted_date: str
+    lead_time_days: int
+    expected_delivery: str
 
 # API endpoints
 @app.get("/")
@@ -303,6 +334,89 @@ def get_monthly_trends():
     result = list(months.values())
     result.sort(key=lambda x: x['month'])
     return result
+
+@app.get("/api/restocking-orders", response_model=List[RestockingOrder])
+def get_restocking_orders():
+    """Get submitted restocking orders, newest first"""
+    return sorted(restocking_orders, key=lambda o: o["submitted_date"], reverse=True)
+
+@app.post("/api/restocking-orders", response_model=RestockingOrder, status_code=201)
+def create_restocking_order(request: CreateRestockingOrderRequest):
+    """Submit a restocking order for items from the demand forecast"""
+    forecasts_by_sku = {f["item_sku"]: f for f in demand_forecasts}
+
+    seen_skus = set()
+    line_items = []
+    for item in request.items:
+        if item.sku in seen_skus:
+            raise HTTPException(status_code=400, detail=f"Duplicate SKU in order: {item.sku}")
+        seen_skus.add(item.sku)
+
+        forecast = forecasts_by_sku.get(item.sku)
+        if not forecast:
+            raise HTTPException(status_code=400, detail=f"Unknown SKU: {item.sku}")
+
+        # Price comes from the server's forecast data, never from the client,
+        # so a tampered request cannot under-report the cost to fit the budget.
+        unit_cost = forecast["unit_cost"]
+        line_items.append({
+            "sku": item.sku,
+            "name": forecast["item_name"],
+            "quantity": item.quantity,
+            "unit_cost": unit_cost,
+            "line_total": round(unit_cost * item.quantity, 2),
+            "lead_time_days": forecast["lead_time_days"],
+        })
+
+    total_cost = round(sum(line["line_total"] for line in line_items), 2)
+    # Budgets arrive with sub-cent fractions when the UI converts from JPY
+    # (e.g. 1234 JPY -> 8.2266 USD). Normalise to cents once, then compare and
+    # store that value, so a stored order never shows total_cost > budget.
+    budget = round(request.budget, 2)
+    # Compare in integer cents to avoid float noise rejecting an order that
+    # exactly matches the budget (e.g. 0.1 + 0.2 style rounding).
+    if round(total_cost * 100) > round(budget * 100):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Order total {total_cost:.2f} exceeds budget {budget:.2f}"
+        )
+
+    # The order ships complete, so it arrives when its slowest item arrives:
+    # the order lead time is the maximum item lead time, not the sum or average.
+    lead_time_days = max(line["lead_time_days"] for line in line_items)
+    # Naive server-local time, consistent with the rest of the demo data,
+    # which carries no timezone either.
+    submitted = datetime.now().replace(microsecond=0)
+
+    # Hold the lock from id assignment to save: without it two concurrent
+    # requests could get the same id, or one's rollback could drop the other's
+    # already-saved order.
+    with mock_data.restocking_orders_lock:
+        # Number sequentially after the highest existing order, so numbers stay
+        # unique even if orders are removed from the file by hand.
+        next_seq = max((int(o["id"]) for o in restocking_orders), default=0) + 1
+
+        order = {
+            "id": str(next_seq),
+            "order_number": f"RST-{submitted.year}-{next_seq:04d}",
+            "items": line_items,
+            "total_cost": total_cost,
+            "budget": budget,
+            "status": "Submitted",
+            "submitted_date": submitted.isoformat(),
+            "lead_time_days": lead_time_days,
+            "expected_delivery": (submitted + timedelta(days=lead_time_days)).isoformat(),
+        }
+
+        restocking_orders.append(order)
+        try:
+            mock_data.save_restocking_orders(restocking_orders)
+        except OSError:
+            # Keep memory and disk consistent: if the write fails, drop the order.
+            restocking_orders.remove(order)
+            raise HTTPException(status_code=500, detail="Could not save restocking order")
+
+    return order
 
 if __name__ == "__main__":
     import uvicorn

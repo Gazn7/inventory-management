@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -112,6 +113,13 @@ export default {
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
     quantity: 'Qty',
+    submittedOrders: 'Submitted Orders',
+    submittedOrdersDescription: 'Restocking orders placed from the Restocking tab',
+    noSubmittedOrders: 'No restocking orders submitted yet.',
+    submittedDate: 'Submitted',
+    totalCost: 'Total Cost',
+    leadTime: 'Lead Time',
+    leadTimeDays: '{days} days',
     table: {
       orderNumber: 'Order Number',
       orderId: 'Order ID',
@@ -126,6 +134,38 @@ export default {
       status: 'Status',
       expectedDelivery: 'Expected Delivery',
       actualDelivery: 'Actual Delivery'
+    }
+  },
+
+  restocking: {
+    title: 'Restocking',
+    description: 'Set a budget and restock the items with the most urgent forecast demand',
+    budget: 'Available Budget',
+    budgetHint: 'Drag the slider or type an amount',
+    recommendedTotal: 'Recommended Total',
+    remaining: 'Remaining Budget',
+    leadTime: 'Delivery Lead Time',
+    leadTimeDays: '{days} days',
+    recommendations: 'Recommended Items',
+    itemsCount: '{count} items',
+    noRecommendations: 'The budget is too low to restock any item. Increase the budget.',
+    nothingToRestock: 'Current demand already covers every forecast. Nothing to restock.',
+    partial: 'Partial',
+    placeOrder: 'Place Order',
+    placing: 'Placing order...',
+    orderPlaced: 'Order {number} placed. Expected delivery in {days} days.',
+    viewOrders: 'View in Orders',
+    orderFailed: 'Could not place the order. Please try again.',
+    loadFailed: 'Failed to load demand forecasts',
+    table: {
+      sku: 'SKU',
+      itemName: 'Item',
+      trend: 'Trend',
+      gap: 'Demand Gap',
+      quantity: 'Order Qty',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time'
     }
   },
 
@@ -204,6 +244,7 @@ export default {
     shipped: 'Shipped',
     processing: 'Processing',
     backordered: 'Backordered',
+    submitted: 'Submitted',
     inStock: 'In Stock',
     lowStock: 'Low Stock',
     adequate: 'Adequate'
